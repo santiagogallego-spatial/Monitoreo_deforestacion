@@ -409,7 +409,7 @@ Como líneas futuras de investigación, se propone incorporar datos de radar de 
 
 ## Disponibilidad de Código y Datos {.unnumbered}
 
-El código fuente y los flujos de trabajo implementados en este estudio están alojados de forma pública y pueden ser consultados mediante el repositorio remoto: <https://github.com/santiagogallego-spatial/Informe_2_Remote_Senging.git>.
+El código fuente y los flujos de trabajo implementados en este estudio están alojados de forma pública y pueden ser consultados mediante el repositorio remoto: <https://github.com/santiagogallego-spatial/Monitoreo_deforestacion.git>.
 
 ## Bibliografía {.unnumbered}
 
