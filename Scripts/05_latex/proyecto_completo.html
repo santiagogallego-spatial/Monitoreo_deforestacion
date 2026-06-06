@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.4.550">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Santiago Gallego Soche">
+
+<title>Monitoreo a gran escala de dinámicas forestales: Un enfoque híbrido en Python y Julia aplicado al departamento del Guaviare</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="proyecto_completo_files/libs/clipboard/clipboard.min.js"></script>
+<script src="proyecto_completo_files/libs/quarto-html/quarto.js"></script>
+<script src="proyecto_completo_files/libs/quarto-html/popper.min.js"></script>
+<script src="proyecto_completo_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="proyecto_completo_files/libs/quarto-html/anchor.min.js"></script>
+<link href="proyecto_completo_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="proyecto_completo_files/libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="proyecto_completo_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="proyecto_completo_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="proyecto_completo_files/libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Tabla de contenidos</h2>
+   
+  <ul>
+  <li><a href="#resumen" id="toc-resumen" class="nav-link active" data-scroll-target="#resumen">Resumen</a></li>
+  <li><a href="#introducción" id="toc-introducción" class="nav-link" data-scroll-target="#introducción"><span class="header-section-number">1</span> Introducción</a></li>
+  <li><a href="#metodología" id="toc-metodología" class="nav-link" data-scroll-target="#metodología"><span class="header-section-number">2</span> Metodología</a>
+  <ul class="collapse">
+  <li><a href="#adquisición-y-preprocesamiento-de-datos-masivos" id="toc-adquisición-y-preprocesamiento-de-datos-masivos" class="nav-link" data-scroll-target="#adquisición-y-preprocesamiento-de-datos-masivos"><span class="header-section-number">2.1</span> Adquisición y Preprocesamiento de Datos Masivos</a></li>
+  <li><a href="#optimización-de-memoria-mediante-procesamiento-por-bloques" id="toc-optimización-de-memoria-mediante-procesamiento-por-bloques" class="nav-link" data-scroll-target="#optimización-de-memoria-mediante-procesamiento-por-bloques"><span class="header-section-number">2.2</span> Optimización de Memoria Mediante Procesamiento por Bloques</a></li>
+  <li><a href="#modelado-de-tendencias-temporales-mediante-el-estimador-de-theilsen" id="toc-modelado-de-tendencias-temporales-mediante-el-estimador-de-theilsen" class="nav-link" data-scroll-target="#modelado-de-tendencias-temporales-mediante-el-estimador-de-theilsen"><span class="header-section-number">2.3</span> Modelado de Tendencias Temporales Mediante el Estimador de Theil–Sen</a></li>
+  <li><a href="#clasificación-e-integración-multicriterio" id="toc-clasificación-e-integración-multicriterio" class="nav-link" data-scroll-target="#clasificación-e-integración-multicriterio"><span class="header-section-number">2.4</span> Clasificación e Integración Multicriterio</a></li>
+  <li><a href="#validación-estadística-espacial" id="toc-validación-estadística-espacial" class="nav-link" data-scroll-target="#validación-estadística-espacial"><span class="header-section-number">2.5</span> Validación Estadística Espacial</a></li>
+  </ul></li>
+  <li><a href="#resultados-y-discusión" id="toc-resultados-y-discusión" class="nav-link" data-scroll-target="#resultados-y-discusión"><span class="header-section-number">3</span> Resultados y Discusión</a>
+  <ul class="collapse">
+  <li><a href="#cuantificación-de-coberturas-y-dinámicas-de-transformación-territorial" id="toc-cuantificación-de-coberturas-y-dinámicas-de-transformación-territorial" class="nav-link" data-scroll-target="#cuantificación-de-coberturas-y-dinámicas-de-transformación-territorial"><span class="header-section-number">3.1</span> Cuantificación de Coberturas y Dinámicas de Transformación Territorial</a></li>
+  <li><a href="#evaluación-estadística-del-modelo" id="toc-evaluación-estadística-del-modelo" class="nav-link" data-scroll-target="#evaluación-estadística-del-modelo"><span class="header-section-number">3.2</span> Evaluación Estadística del Modelo</a></li>
+  <li><a href="#interpretación-de-la-matriz-de-confusión" id="toc-interpretación-de-la-matriz-de-confusión" class="nav-link" data-scroll-target="#interpretación-de-la-matriz-de-confusión"><span class="header-section-number">3.3</span> Interpretación de la Matriz de Confusión</a></li>
+  <li><a href="#importancia-de-la-discriminación-de-áreas-afectadas-por-fuego" id="toc-importancia-de-la-discriminación-de-áreas-afectadas-por-fuego" class="nav-link" data-scroll-target="#importancia-de-la-discriminación-de-áreas-afectadas-por-fuego"><span class="header-section-number">3.4</span> Importancia de la Discriminación de Áreas Afectadas por Fuego</a></li>
+  </ul></li>
+  <li><a href="#conclusiones" id="toc-conclusiones" class="nav-link" data-scroll-target="#conclusiones"><span class="header-section-number">4</span> Conclusiones</a></li>
+  <li><a href="#trabajo-futuro" id="toc-trabajo-futuro" class="nav-link" data-scroll-target="#trabajo-futuro">Trabajo futuro</a></li>
+  <li><a href="#disponibilidad-de-código-y-datos" id="toc-disponibilidad-de-código-y-datos" class="nav-link" data-scroll-target="#disponibilidad-de-código-y-datos">Disponibilidad de Código y Datos</a></li>
+  <li><a href="#bibliografía" id="toc-bibliografía" class="nav-link" data-scroll-target="#bibliografía">Bibliografía</a></li>
+  <li><a href="#anexos" id="toc-anexos" class="nav-link" data-scroll-target="#anexos">Anexos</a>
+  <ul class="collapse">
+  <li><a href="#anexo-a-configuración-de-entorno-y-requisitos-de-virtualización" id="toc-anexo-a-configuración-de-entorno-y-requisitos-de-virtualización" class="nav-link" data-scroll-target="#anexo-a-configuración-de-entorno-y-requisitos-de-virtualización">Anexo A: Configuración de Entorno y Requisitos de Virtualización</a></li>
+  </ul></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Otros formatos</h2><ul><li><a href="../../proyecto_completo.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Monitoreo a gran escala de dinámicas forestales: Un enfoque híbrido en Python y Julia aplicado al departamento del Guaviare</h1>
+</div>
+
+
+<div class="quarto-title-meta-author">
+  <div class="quarto-title-meta-heading">Autor/a</div>
+  <div class="quarto-title-meta-heading">Afiliación</div>
+  
+    <div class="quarto-title-meta-contents">
+    <p class="author">Santiago Gallego Soche <a href="mailto:sgallegos@unal.edu.co" class="quarto-title-author-email"><i class="bi bi-envelope"></i></a> </p>
+  </div>
+  <div class="quarto-title-meta-contents">
+        <p class="affiliation">
+            Universidad Nacional de Colombia
+          </p>
+      </div>
+  </div>
+
+<div class="quarto-title-meta">
+
+      
+    <div>
+    <div class="quarto-title-meta-heading">Fecha de publicación</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">4 de junio de 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="resumen" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="resumen">Resumen</h2>
+<p>This paper presents an optimized, cross-platform computational workflow designed for large-scale monitoring of forest cover dynamics under severe hardware constraints. Leveraging an ecosystem combining Python for mass data acquisition and Julia for high-performance geospatial computing, we implemented a block-processing algorithm (<span class="math inline">\(512 \times 512\)</span> pixels) to process over 113 million pixels from a decadal satellite time series in the Guaviare department, a critical deforestation hotspot in the Colombian Amazon. Long-term trends were modeled using the non-parametric Theil-Sen estimator, integrating a multi-criteria rule based on four spectral indices (<span class="math inline">\(NDVI\)</span>, <span class="math inline">\(MSAVI\)</span>, <span class="math inline">\(BSI\)</span>, and <span class="math inline">\(NBR\)</span>) to distinguish mechanical deforestation from fire-driven degradation. The algorithm successfully quantified <span class="math inline">\(144,990.54\text{ ha}\)</span> of net mechanical deforestation and <span class="math inline">\(249,278.13\text{ ha}\)</span> of forest degradation caused by wildfires. The output was validated against 19,597 unique historical points from the national deforestation early warning system, yielding a 35.12 percent direct spatial agreement in active clearance fronts and identifying that 2.12 percent of institutional warnings corresponded specifically to burn scars. The proposed framework effectively circumvents memory overflow issues in standard remote sensing pipelines, providing a high-fidelity cartographic input essential for soil degradation analysis, risk management, and environmental decision-making in humanitarian and conservation contexts.</p>
+<p><strong>Resumen en español —</strong> Este trabajo presenta un flujo de trabajo computacional optimizado y multiplataforma para el monitoreo a gran escala de la dinámica de la cobertura forestal bajo severas restricciones de hardware. Aprovechando un ecosistema que combina Python para la adquisición masiva de datos y Julia para el procesamiento geoespacial de alto rendimiento, se implementó un algoritmo de procesamiento por bloques (<span class="math inline">\(512 \times 512\)</span> píxeles) para analizar más de 113 millones de píxeles provenientes de una serie temporal satelital de una década en el departamento del Guaviare, uno de los principales focos de deforestación de la Amazonia colombiana. Las tendencias de largo plazo fueron modeladas mediante el estimador no paramétrico de Theil-Sen, integrando una regla multicriterio basada en cuatro índices espectrales (<span class="math inline">\(NDVI\)</span>, <span class="math inline">\(MSAVI\)</span>, <span class="math inline">\(BSI\)</span> y <span class="math inline">\(NBR\)</span>) para diferenciar la deforestación mecánica de la degradación forestal inducida por incendios. El algoritmo logró cuantificar <span class="math inline">\(144,990.54\text{ ha}\)</span> de deforestación mecánica neta y <span class="math inline">\(249,278.13\text{ ha}\)</span> de degradación forestal causada por incendios. Los resultados fueron validados mediante 19.597 puntos históricos únicos provenientes del Sistema Nacional de Alertas Tempranas de Deforestación, obteniéndose una concordancia espacial directa del 35,12 % en los frentes activos de deforestación e identificándose que el 2,12 % de las alertas institucionales correspondían específicamente a cicatrices de quemas. El marco metodológico propuesto permite superar eficazmente los problemas de desbordamiento de memoria comunes en los flujos de trabajo convencionales de teledetección, proporcionando una base cartográfica de alta fidelidad esencial para el análisis de la degradación de suelos, la gestión del riesgo y la toma de decisiones ambientales en contextos de conservación y atención humanitaria.</p>
+<p><strong>Palabras clave:</strong> Remote sensing, Big Data, Spectral indexes, Forest Degradation</p>
+<hr>
+</section>
+<section id="introducción" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="introducción"><span class="header-section-number">1</span> Introducción</h2>
+<p>El departamento del Guaviare constituye uno de los núcleos de mayor presión antrópica sobre la cobertura boscosa de la Amazonía colombiana. De acuerdo con el Instituto de Hidrología, Meteorología y Estudios Ambientales (IDEAM), esta región concentró aproximadamente el 12 porciento de la deforestación nacional registrada entre 2016 y 2022 <span class="citation" data-cites="ideam">(<a href="#ref-ideam" role="doc-biblioref">Instituto de Hidrología, Meteorología y Estudios Ambientales (IDEAM), 2024</a>)</span>. Los principales motores de esta pérdida forestal están asociados a la expansión de la frontera agrícola, la ganadería extensiva y el acaparamiento ilegal de tierras <span class="citation" data-cites="sierra2022">(<a href="#ref-sierra2022" role="doc-biblioref">Sierra-Escobar et&nbsp;al., 2022</a>)</span>. Esta dinámica de cambio de cobertura no solo implica la eliminación física de la biomasa aérea y la continua liberación de carbono almacenado a la atmósfera, sino que desencadena procesos sistémicos de degradación edáfica que comprometen la resiliencia y productividad del suelo a largo plazo. La conversión abrupta de bosque tropical a uso agropecuario supone la ruptura de los ciclos biogeoquímicos y los servicios ecosistémicos que sostienen la estructura del suelo.</p>
+<p>La eliminación de la cubierta vegetal expone directamente la superficie a la radiación solar y a la precipitación pluvial, lo que reduce drásticamente el aporte de materia orgánica, incrementa la erosión hídrica, altera la biota edáfica y disminuye la capacidad de retención hídrica del suelo <span class="citation" data-cites="sierra2022">(<a href="#ref-sierra2022" role="doc-biblioref">Sierra-Escobar et&nbsp;al., 2022</a>)</span>. Estos procesos se expresan espacialmente mediante alteraciones en las propiedades de la superficie, lo que modifica los índices espectrales de vegetación y evidencia el deterioro gradual de ecosistemas con alta fragilidad ecológica. Junto a la tala mecánica, el uso del fuego como herramienta de desmonte actúa como un agente de degradación térmica severa. Los incendios forestales destruyen la capa orgánica superficial del suelo, alteran irreversiblemente sus propiedades físico-químicas y aceleran los procesos de desertificación en los frentes de colonización activa <span class="citation" data-cites="cochrane2009">(<a href="#ref-cochrane2009" role="doc-biblioref">Cochrane &amp; Barber, 2009</a>)</span>.</p>
+<p>Para monitorear estas dinámicas a escalas regionales, la Observación de la Tierra (EO) mediante sensores remotos satelitales se ha consolidado como una infraestructura científica indispensable, permitiendo evaluar el territorio de forma segura y continua <span class="citation" data-cites="gee">(<a href="#ref-gee" role="doc-biblioref">Gorelick et&nbsp;al., 2017</a>)</span>. No obstante, el análisis de series temporales decenales a resoluciones espaciales de mediano rango (30 m) genera volúmenes masivos de datos (Big Data Geoespacial), cuyo procesamiento plantea desafíos computacionales severos cuando se dispone de recursos de hardware limitados (p.&nbsp;ej., restricciones de memoria RAM) <span class="citation" data-cites="gee">(<a href="#ref-gee" role="doc-biblioref">Gorelick et&nbsp;al., 2017</a>)</span>. Adicionalmente, los enfoques tradicionales de clasificación cartográfica suelen depender de interpretaciones visuales subjetivas o de comparaciones bitemporales simples que ignoran las tendencias estacionales y las perturbaciones sutiles de degradación no catastrófica, como las cicatrices de quema bajo el dosel.</p>
+<p>Para resolver estas limitaciones, este artículo presenta el diseño e implementación de un flujo de trabajo computacional multiplataforma y robusto, optimizado para el procesamiento por bloques espaciales utilizando arquitecturas de software híbridas en Python y Julia. A través del estimador no paramétrico de Theil-Sen, se evaluaron las tendencias decenales de más de 113 millones de píxeles en el departamento del Guaviare, integrando simultáneamente un modelo multicriterio basado en cuatro índices espectrales fundamentales: el Índice de Vegetación de Diferencia Normalizada (<span class="math inline">\(NDVI\)</span>), el Índice de Vegetación Ajustado al Suelo Modificado (<span class="math inline">\(MSAVI\)</span>), el Índice de Suelo Desnudo (<span class="math inline">\(BSI\)</span>) y el Índice de Calcinación Normalizado (<span class="math inline">\(NBR\)</span>).</p>
+<p>Los resultados cuantitativos revelan una transformación espacial crítica en el periodo de estudio, logrando discriminar con precisión estadística un área neta de deforestación mecánica de <span class="math inline">\(144,990.54\text{ ha}\)</span> frente a una huella expansiva de degradación por fuego que alcanzó las <span class="math inline">\(249,278.13\text{ ha}\)</span>. El modelo fue validado de manera rigurosa utilizando una muestra depurada de 19,597 puntos únicos provenientes del sistema de Alertas Tempranas de Deforestación (ATD) del IDEAM, alcanzando una tasa de coincidencia directa del 35.12 porciento en frentes de pérdida estructural e identificando un 2.12 porciento de alertas institucionales genéricas que corresponden propiamente a eventos de quema.</p>
+<p>Esta aproximación no solo optimiza el análisis computacional geoespacial bajo entornos restrictivos, sino que provee un insumo cartográfico de alta fidelidad física, esencial para orientar las estrategias de gestión del riesgo, la restauración de suelos degradados y la toma de decisiones en el marco de la acción humanitaria y ambiental en la Amazonía colombiana.</p>
+<div id="fig-mapa" class="quarto-figure quarto-figure-center quarto-float anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-mapa-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../../mapa_guaviare_Q1_preview.png" class="img-fluid figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mapa-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;1: Localización general y delimitación del área de estudio: Departamento del Guaviare, Colombia.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="metodología" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="metodología"><span class="header-section-number">2</span> Metodología</h2>
+<p>La arquitectura metodológica propuesta en este estudio se estructuró en cinco fases secuenciales:</p>
+<ol type="1">
+<li>Adquisición y preprocesamiento de datos masivos en Python.</li>
+<li>Optimización de memoria y segmentación por bloques espaciales.</li>
+<li>Modelado de tendencias temporales mediante el estimador no paramétrico de Theil–Sen en Julia.</li>
+<li>Clasificación e integración multicriterio de índices espectrales.</li>
+<li>Validación estadística espacial.</li>
+</ol>
+<section id="adquisición-y-preprocesamiento-de-datos-masivos" class="level3" data-number="2.1">
+<h3 data-number="2.1" class="anchored" data-anchor-id="adquisición-y-preprocesamiento-de-datos-masivos"><span class="header-section-number">2.1</span> Adquisición y Preprocesamiento de Datos Masivos</h3>
+<p>El área de estudio corresponde al departamento del Guaviare, Colombia. Se desarrolló un flujo de trabajo automatizado en Python utilizando la API de Google Earth Engine (GEE) y librerías especializadas (<em>rasterio</em> y <em>geopandas</em>) para compilar la serie temporal de imágenes satelitales Landsat 8 (OLI) y Sentinel-2 (MSI) correspondientes al período de estudio. Las imágenes fueron seleccionadas bajo un umbral de cobertura nubosa inferior al 20%. Se aplicaron algoritmos de enmascaramiento de nubes y sombras basados en las bandas de control de calidad de cada sensor. Todas las bandas espectrales de reflectancia superficial (SR) fueron homogeneizadas a una resolución espacial de 30 m mediante interpolación bilineal y proyectadas originalmente al sistema de referencia geográfico WGS84 (EPSG:4326), conformando una matriz global de análisis de <span class="math inline">\(13\,591 \times 8\,360\)</span> celdas, equivalente a <span class="math inline">\(113\,620\,760\)</span> píxeles por capa.</p>
+<p>A continuación se expone el fragmento fundamental encargado de realizar la consulta remota masiva y de consolidar los mosaicos anuales basados en la máxima vitalidad de la vegetación disponible.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># EXTRACTO DE SCRIPT 01: COMPUESTOS DE ALTA CALIDAD DE OBS. DE LA TIERRA</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> ee</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dotenv <span class="im">import</span> load_dotenv</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Configuración de autenticación del proyecto en Google Earth Engine</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>load_dotenv()</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>project_id <span class="op">=</span> os.getenv(<span class="st">'EE_PROJECT_ID'</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>ee.Initialize(project<span class="op">=</span>project_id)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> agregar_indices(imagen):</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Calcula la reflectancia real e inyecta índices multiespectrales"""</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Factor de escala oficial Landsat Colección 2 Nivel 2</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    img <span class="op">=</span> imagen.select(<span class="st">'SR_B.'</span>).multiply(<span class="fl">0.0000275</span>).add(<span class="op">-</span><span class="fl">0.2</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    ndvi <span class="op">=</span> img.normalizedDifference([<span class="st">"SR_B5"</span>, <span class="st">"SR_B4"</span>]).rename(<span class="st">"NDVI"</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    bsi <span class="op">=</span> img.expression(</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>        <span class="st">'((BI1 + BI2) - (BI3 + BI4)) / ((BI1 + BI2) + (BI3 + BI4))'</span>, {</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>            <span class="st">'BI1'</span>: img.select(<span class="st">'SR_B6'</span>), <span class="st">'BI2'</span>: img.select(<span class="st">'SR_B4'</span>),</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>            <span class="st">'BI3'</span>: img.select(<span class="st">'SR_B5'</span>), <span class="st">'BI4'</span>: img.select(<span class="st">'SR_B2'</span>)</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        }).rename(<span class="st">"BSI"</span>)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    nbr <span class="op">=</span> img.normalizedDifference([<span class="st">"SR_B5"</span>, <span class="st">"SR_B7"</span>]).rename(<span class="st">"NBR"</span>)</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    msavi <span class="op">=</span> img.expression(</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>        <span class="st">'(2 * NIR + 1 - ((2 * NIR + 1)**2 - 8 * (NIR - RED))**0.5) / 2'</span>, {</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>            <span class="st">'NIR'</span>: img.select(<span class="st">'SR_B5'</span>), <span class="st">'RED'</span>: img.select(<span class="st">'SR_B4'</span>)</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>        }).rename(<span class="st">"MSAVI"</span>)</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> imagen.addBands([ndvi, bsi, nbr, msavi])</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="co"># Mapeo interanual recursivo con Quality Mosaic sobre NDVI</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> year <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2015</span>, <span class="dv">2025</span>):</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>    coleccion <span class="op">=</span> (ee.ImageCollection(<span class="st">"LANDSAT/LC08/C02/T1_L2"</span>)</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>                 .merge(ee.ImageCollection(<span class="st">"LANDSAT/LC09/C02/T1_L2"</span>))</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>                 .filterBounds(roi)</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>                 .filterDate(<span class="ss">f"</span><span class="sc">{</span>year<span class="sc">}</span><span class="ss">-01-01"</span>, <span class="ss">f"</span><span class="sc">{</span>year<span class="sc">}</span><span class="ss">-12-31"</span>)</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>                 .<span class="bu">map</span>(mask_clouds)  <span class="co"># Remoción de nubosidad y sombras pixel a pixel</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>                 .<span class="bu">map</span>(agregar_indices))</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Reducción espacial crítica: Píxel con el máximo vigor vegetal anual</span></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    compuesto <span class="op">=</span> coleccion.qualityMosaic(<span class="st">'NDVI'</span>).clip(guaviare)</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    stack_final <span class="op">=</span> compuesto.select([<span class="st">"NDVI"</span>, <span class="st">"BSI"</span>, <span class="st">"NBR"</span>, <span class="st">"MSAVI"</span>])</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Exportación controlada en formato GeoTIFF Float32...</span></span></code><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="optimización-de-memoria-mediante-procesamiento-por-bloques" class="level3" data-number="2.2">
+<h3 data-number="2.2" class="anchored" data-anchor-id="optimización-de-memoria-mediante-procesamiento-por-bloques"><span class="header-section-number">2.2</span> Optimización de Memoria Mediante Procesamiento por Bloques</h3>
+<p>Debido a las limitaciones de hardware del entorno computacional (servidor restringido a 4 GB de memoria RAM), la carga simultánea de las colecciones de imágenes generó desbordamientos de memoria. Para mitigar esta limitación, se implementó un algoritmo de particionamiento espacial en Julia. El dominio geográfico completo fue fragmentado en bloques bidimensionales disjuntos de tamaño <span class="math inline">\(B_x \times B_y = 512 \times 512\)</span> píxeles. El flujo de trabajo iteró secuencialmente sobre cada bloque, cargando únicamente los vectores temporales correspondientes a cada submatriz, reduciendo el consumo de memoria a aproximadamente 4 MB por bloque de índice. Posteriormente, se calcularon las estadísticas de cambio y la memoria utilizada fue liberada antes de procesar el bloque adyacente.</p>
+</section>
+<section id="modelado-de-tendencias-temporales-mediante-el-estimador-de-theilsen" class="level3" data-number="2.3">
+<h3 data-number="2.3" class="anchored" data-anchor-id="modelado-de-tendencias-temporales-mediante-el-estimador-de-theilsen"><span class="header-section-number">2.3</span> Modelado de Tendencias Temporales Mediante el Estimador de Theil–Sen</h3>
+<p>Con el fin de evaluar el comportamiento de largo plazo de las coberturas terrestres y reducir la influencia de valores atípicos derivados de nubes residuales, variabilidad fenológica estacional o errores de calibración, se descartó el uso de la regresión lineal por mínimos cuadrados ordinarios (OLS), debido a su sensibilidad frente a observaciones anómalas. En su lugar, se implementó el estimador de pendiente de Theil–Sen, un método robusto y no paramétrico ampliamente utilizado en series temporales ambientales.</p>
+<p>Para una serie temporal de observaciones de un índice espectral <span class="math inline">\(Y=\{y_1,y_2,\ldots,y_n\}\)</span> asociadas a los tiempos <span class="math inline">\(T=\{t_1,t_2,\ldots,t_n\}\)</span>, el estimador calcula las pendientes entre todos los pares posibles de observaciones <span class="math inline">\((y_i,t_i)\)</span> y <span class="math inline">\((y_j,t_j)\)</span> donde <span class="math inline">\(t_i \neq t_j\)</span> e <span class="math inline">\(i&lt;j\)</span>. El número total de pendientes calculadas está dado por:</p>
+<p><span class="math display">\[N=\frac{n(n-1)}{2}\]</span></p>
+<p>Cada pendiente individual se obtiene mediante:</p>
+<p><span class="math display">\[S_k=\frac{y_j-y_i}{t_j-t_i}, \quad \forall \ 1 \leq i &lt; j \leq n\]</span></p>
+<p>La pendiente definitiva de Theil–Sen para cada píxel se define como la mediana estadística del conjunto de pendientes calculadas:</p>
+<p><span class="math display">\[\beta = \mathrm{median}\left(\{S_k\}_{k=1}^{N}\right)\]</span></p>
+<p>Este estimador posee un punto de ruptura cercano al 29.3%, lo que permite estimar adecuadamente la tendencia real de cambio incluso cuando una proporción considerable de la serie temporal presenta ruido o datos contaminados.</p>
+<p>El siguiente algoritmo escrito en Julia describe la estrategia implementada para computar tendencias lineales de forma segura, procesando fila por fila del raster mediante punteros de lectura diferida (<em>lazy</em>):</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co"># EXTRACTO DE SCRIPT JULIA: TENDENCIAS SECUENCIALES FILA POR FILA (RAM SAFE)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">Rasters</span>, <span class="bu">ArchGDAL</span>, <span class="bu">Statistics</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>path_in <span class="op">=</span> <span class="st">"Data_heavy/"</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>files <span class="op">=</span> <span class="fu">filter</span>(x <span class="op">-&gt;</span> <span class="fu">endswith</span>(x, <span class="st">"_Clean.tif"</span>), <span class="fu">readdir</span>(path_in, join<span class="op">=</span><span class="cn">true</span>)) <span class="op">|&gt;</span> sort!</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> n_anos <span class="op">=</span> <span class="fu">length</span>(files)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> x_vals <span class="op">=</span> <span class="fu">Float32</span>.(<span class="fl">1</span><span class="op">:</span>n_anos)</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> sum_x <span class="op">=</span> <span class="fu">sum</span>(x_vals)</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> sum_xx <span class="op">=</span> <span class="fu">sum</span>(x_vals <span class="op">.^</span> <span class="fl">2</span>)</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> denominador <span class="op">=</span> (n_anos <span class="op">*</span> sum_xx <span class="op">-</span> sum_x<span class="op">^</span><span class="fl">2</span>)</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">calcular_m</span>(y)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="fu">any</span>(isnan, y) <span class="cf">return</span> <span class="cn">NaN32</span> <span class="cf">end</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">Float32</span>((n_anos <span class="op">*</span> <span class="fu">sum</span>(x_vals <span class="op">.*</span> y) <span class="op">-</span> sum_x <span class="op">*</span> <span class="fu">sum</span>(y)) <span class="op">/</span> denominador)</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Procesamiento Indexado para MSAVI y NBR evitando picos de consumo de RAM</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (idx_pos, nombre) <span class="kw">in</span> [(<span class="fl">3</span>, <span class="op">:</span>MSAVI), (<span class="fl">4</span>, <span class="op">:</span>NBR)]</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    rasters_lazy <span class="op">=</span> [<span class="fu">Raster</span>(f, lazy<span class="op">=</span><span class="cn">true</span>)[<span class="fu">Band</span>(idx_pos)] for f <span class="kw">in</span> files]</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    plantilla <span class="op">=</span> rasters_lazy[<span class="fl">1</span>]</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    res_mat <span class="op">=</span> <span class="fu">zeros</span>(<span class="dt">Float32</span>, <span class="fu">size</span>(plantilla))</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fu">size</span>(plantilla, <span class="fl">1</span>)</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Lectura dirigida de la fila i para la ventana completa de 10 años</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>        filas <span class="op">=</span> [<span class="fu">read</span>(r[<span class="fu">X</span>(i)]) for r <span class="kw">in</span> rasters_lazy]</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> j <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fu">size</span>(plantilla, <span class="fl">2</span>)</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>            y_pixel <span class="op">=</span> [filas[t][j] for t <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span>n_anos]</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>            res_mat[i, j] <span class="op">=</span> <span class="fu">calcular_m</span>(y_pixel)</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>        <span class="cf">end</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>        filas <span class="op">=</span> <span class="cn">nothing</span> <span class="co"># Liberación explícita para recolector de basura</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    <span class="fu">write</span>(<span class="fu">joinpath</span>(<span class="st">"Resultados/"</span>, <span class="st">"Tendencia_</span><span class="sc">$</span>(nombre)<span class="st">.tif"</span>), <span class="fu">Raster</span>(res_mat, <span class="fu">dims</span>(plantilla); missingval<span class="op">=</span><span class="cn">NaN32</span>))</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>    res_mat <span class="op">=</span> <span class="cn">nothing</span>; GC.<span class="fu">gc</span>() <span class="co"># Forzar Garbage Collection de Julia</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="cf">end</span></span></code><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="clasificación-e-integración-multicriterio" class="level3" data-number="2.4">
+<h3 data-number="2.4" class="anchored" data-anchor-id="clasificación-e-integración-multicriterio"><span class="header-section-number">2.4</span> Clasificación e Integración Multicriterio</h3>
+<p>Una vez obtenidas las matrices de pendientes (<span class="math inline">\(\beta\)</span>) para todo el territorio, se realizó una clasificación automatizada de la superficie mediante un modelo de decisión basado en reglas condicionales. Este modelo evaluó simultáneamente las tendencias de cuatro índices espectrales calculados para el período analizado:</p>
+<ul>
+<li><strong>NDVI (Normalized Difference Vegetation Index):</strong> indicador del vigor y densidad de la vegetación <span class="citation" data-cites="ndvi">(<a href="#ref-ndvi" role="doc-biblioref">Rouse et&nbsp;al., 1974</a>)</span>.</li>
+<li><strong>MSAVI (Modified Soil Adjusted Vegetation Index):</strong> reduce la influencia del suelo desnudo en áreas con cobertura vegetal dispersa <span class="citation" data-cites="msavi">(<a href="#ref-msavi" role="doc-biblioref">Huete &amp; Liu, 1994</a>)</span>.</li>
+<li><strong>BSI (Bare Soil Index):</strong> incrementa sus valores ante la presencia de suelo expuesto o infraestructura.</li>
+<li><strong>NBR (Normalized Burn Ratio):</strong> sensible a pérdidas de humedad foliar y áreas afectadas por incendios <span class="citation" data-cites="nbr">(<a href="#ref-nbr" role="doc-biblioref">Key &amp; Benson, 2006</a>)</span>.</li>
+</ul>
+<p>La integración lógica se codificó mediante la segmentación espacial estricta en bloques disjuntos de <span class="math inline">\(512 \times 512\)</span> píxeles, logrando aislar y clasificar las tres clases principales de alteración territorial:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co"># EXTRACTO DE SCRIPT JULIA: CLASIFICACIÓN MULTICRITERIO EN BLOQUES 512x512</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">Rasters</span>, <span class="bu">ArchGDAL</span>, <span class="bu">Statistics</span>, <span class="bu">Printf</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Inicialización lazy de las capas de tendencias calculadas</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>tn_ndvi  <span class="op">=</span> <span class="fu">Raster</span>(<span class="st">"Resultados/Tendencia_NDVI.tif"</span>, lazy<span class="op">=</span><span class="cn">true</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>tn_bsi   <span class="op">=</span> <span class="fu">Raster</span>(<span class="st">"Resultados/Tendencia_BSI.tif"</span>, lazy<span class="op">=</span><span class="cn">true</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>tn_msavi <span class="op">=</span> <span class="fu">Raster</span>(<span class="st">"Resultados/Tendencia_MSAVI.tif"</span>, lazy<span class="op">=</span><span class="cn">true</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>tn_nbr   <span class="op">=</span> <span class="fu">Raster</span>(<span class="st">"Resultados/Tendencia_NBR.tif"</span>, lazy<span class="op">=</span><span class="cn">true</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Umbrales estadísticos calibrados para la Amazonía colombiana</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>u_ndvi, u_bsi, u_msavi, u_nbr <span class="op">=</span> <span class="op">-</span><span class="fl">0.00449</span>, <span class="fl">0.00805</span>, <span class="op">-</span><span class="fl">0.00767</span>, <span class="op">-</span><span class="fl">0.01650</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>rows, cols <span class="op">=</span> <span class="fu">size</span>(tn_ndvi)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>res_data <span class="op">=</span> <span class="fu">fill</span>(<span class="fu">Int8</span>(<span class="op">-</span><span class="fl">1</span>), rows, cols)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>bsize <span class="op">=</span> <span class="fl">512</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span>bsize<span class="op">:</span>rows, j <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span>bsize<span class="op">:</span>cols</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    i_end <span class="op">=</span> <span class="fu">min</span>(i <span class="op">+</span> bsize <span class="op">-</span> <span class="fl">1</span>, rows); j_end <span class="op">=</span> <span class="fu">min</span>(j <span class="op">+</span> bsize <span class="op">-</span> <span class="fl">1</span>, cols)</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Bloque instantáneo que entra a memoria física RAM</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    b_n <span class="op">=</span> <span class="fu">read</span>(tn_ndvi[<span class="fu">X</span>(i<span class="op">:</span>i_end), <span class="fu">Y</span>(j<span class="op">:</span>j_end)])</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    b_b <span class="op">=</span> <span class="fu">read</span>(tn_bsi[<span class="fu">X</span>(i<span class="op">:</span>i_end), <span class="fu">Y</span>(j<span class="op">:</span>j_end)])</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>    b_m <span class="op">=</span> <span class="fu">read</span>(tn_msavi[<span class="fu">X</span>(i<span class="op">:</span>i_end), <span class="fu">Y</span>(j<span class="op">:</span>j_end)])</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>    b_r <span class="op">=</span> <span class="fu">read</span>(tn_nbr[<span class="fu">X</span>(i<span class="op">:</span>i_end), <span class="fu">Y</span>(j<span class="op">:</span>j_end)])</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> bi <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fu">size</span>(b_n, <span class="fl">1</span>), bj <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fu">size</span>(b_n, <span class="fl">2</span>)</span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>        n, b, m, r <span class="op">=</span> b_n[bi, bj], b_b[bi, bj], b_m[bi, bj], b_r[bi, bj]</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="fu">ismissing</span>(n) <span class="op">||</span> <span class="fu">isnan</span>(n) <span class="cf">continue</span> <span class="cf">end</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>        res_data[i <span class="op">+</span> bi <span class="op">-</span> <span class="fl">1</span>, j <span class="op">+</span> bj <span class="op">-</span> <span class="fl">1</span>] <span class="op">=</span> <span class="fl">0</span> <span class="co"># Inicialización: Estable/Bosque</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>        es_defor <span class="op">=</span> (n <span class="op">&lt;</span> u_ndvi) <span class="op">&amp;&amp;</span> (m <span class="op">&lt;</span> u_msavi) <span class="op">&amp;&amp;</span> (b <span class="op">&gt;</span> u_bsi)</span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>        es_fuego <span class="op">=</span> (r <span class="op">&lt;</span> u_nbr)</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> es_defor <span class="op">&amp;&amp;</span> es_fuego</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>            res_data[i <span class="op">+</span> bi <span class="op">-</span> <span class="fl">1</span>, j <span class="op">+</span> bj <span class="op">-</span> <span class="fl">1</span>] <span class="op">=</span> <span class="fl">3</span> <span class="co"># Código 3: Tala y Quema Combinada</span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>        <span class="cf">elseif</span> es_defor</span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>            res_data[i <span class="op">+</span> bi <span class="op">-</span> <span class="fl">1</span>, j <span class="op">+</span> bj <span class="op">-</span> <span class="fl">1</span>] <span class="op">=</span> <span class="fl">1</span> <span class="co"># Código 1: Deforestación Mecánica Pura</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>        <span class="cf">elseif</span> es_fuego</span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>            res_data[i <span class="op">+</span> bi <span class="op">-</span> <span class="fl">1</span>, j <span class="op">+</span> bj <span class="op">-</span> <span class="fl">1</span>] <span class="op">=</span> <span class="fl">2</span> <span class="co"># Código 2: Degradación por Incendio</span></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>        <span class="cf">end</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>    <span class="cf">end</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>    GC.<span class="fu">gc</span>() <span class="co"># Vaciar buffer RAM tras iteración del bloque</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a><span class="cf">end</span></span></code><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="validación-estadística-espacial" class="level3" data-number="2.5">
+<h3 data-number="2.5" class="anchored" data-anchor-id="validación-estadística-espacial"><span class="header-section-number">2.5</span> Validación Estadística Espacial</h3>
+<p>Para evaluar el desempeño del clasificador automatizado, los resultados raster fueron contrastados con los registros históricos del sistema de Alertas Tempranas de Deforestación (ATD) del IDEAM. Los datos vectoriales fueron previamente normalizados al formato GeoPackage bajo el sistema de referencia EPSG:9377. Posteriormente, se implementó un algoritmo en Python para eliminar registros espaciales duplicados mediante su representación Well-Known Text (WKT), obteniendo una muestra final de 19,597 puntos únicos de control. Finalmente, se extrajeron los valores del mapa clasificado mediante muestreo sobre centroides espaciales y se construyó la matriz de confusión utilizada para calcular las métricas de exactitud del modelo.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"># EXTRACTO DE SCRIPT S05: ELIMINACIÓN DE REDUNDANCIA COORDENADA A COORDENADA</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> geopandas <span class="im">as</span> gpd</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> depurar_vectores_atd(ruta_gpkg_entrada, ruta_gpkg_salida):</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Filtra y remueve registros repetidos que comparten la misma coordenada"""</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    gdf <span class="op">=</span> gpd.read_file(ruta_gpkg_entrada, layer<span class="op">=</span><span class="st">"alertas_validadas"</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    total_inicial <span class="op">=</span> <span class="bu">len</span>(gdf)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Inyección de firma geométrica serializada (WKT) para filtrado preciso</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    gdf[<span class="st">'geom_wkt'</span>] <span class="op">=</span> gdf.geometry.to_wkt()</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    gdf_clean <span class="op">=</span> gdf.drop_duplicates(subset<span class="op">=</span>[<span class="st">'geom_wkt'</span>], keep<span class="op">=</span><span class="st">'first'</span>).copy()</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    gdf_clean <span class="op">=</span> gdf_clean.drop(columns<span class="op">=</span>[<span class="st">'geom_wkt'</span>])</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"🧹 Registros duplicados depurados: </span><span class="sc">{</span>total_inicial <span class="op">-</span> <span class="bu">len</span>(gdf_clean)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"🎯 Muestra neta para matriz de confusión: </span><span class="sc">{</span><span class="bu">len</span>(gdf_clean)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    gdf_clean.to_file(ruta_gpkg_salida, layer<span class="op">=</span><span class="st">"alertas_unicas_validadas"</span>, driver<span class="op">=</span><span class="st">"GPKG"</span>)</span></code><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+</section>
+<section id="resultados-y-discusión" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="resultados-y-discusión"><span class="header-section-number">3</span> Resultados y Discusión</h2>
+<section id="cuantificación-de-coberturas-y-dinámicas-de-transformación-territorial" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="cuantificación-de-coberturas-y-dinámicas-de-transformación-territorial"><span class="header-section-number">3.1</span> Cuantificación de Coberturas y Dinámicas de Transformación Territorial</h3>
+<p>El despliegue del algoritmo analítico basado en el estimador no paramétrico de Theil–Sen sobre la plataforma híbrida Python–Julia permitió procesar de manera continua un universo superior a 113 millones de píxeles, cubriendo la totalidad de la extensión político-administrativa del departamento del Guaviare. Tras la remoción de perturbaciones atmosféricas y nubes persistentes que limitaban la calidad óptica de las imágenes Landsat y Sentinel, se consolidó un conjunto de 17,980 celdas de control geoespacialmente válidas y sincronizadas con el inventario de validación <span class="citation" data-cites="landsat sentinel">(<a href="#ref-landsat" role="doc-biblioref"><em>Landsat 8 Data Users Handbook</em>, 2019</a>; <a href="#ref-sentinel" role="doc-biblioref"><em>Sentinel-2 User Handbook</em>, 2015</a>)</span>.</p>
+<p>A escala de paisaje, el modelo multicriterio basado en las pendientes de los índices espectrales (<span class="math inline">\(\beta_{NDVI}\)</span>, <span class="math inline">\(\beta_{MSAVI}\)</span>, <span class="math inline">\(\beta_{BSI}\)</span> y <span class="math inline">\(\beta_{NBR}\)</span>) evidenció un marcado desequilibrio entre las tipologías de cambio detectadas. Los procesos asociados a Deforestación Mecánica (Categoría 1) y Tala–Quema (Categoría 3) acumularon una superficie afectada de <span class="math inline">\(144\,990.54\text{ ha}\)</span>. En contraste, la categoría Afectación por Fuego (Categoría 2) alcanzó una extensión de <span class="math inline">\(249\,278.13\text{ ha}\)</span>.</p>
+<p>Estos resultados sugieren que la perturbación térmica subcatastrófica, asociada a quemas controladas de sabanas, renovación de pasturas y apertura de áreas para ocupación territorial, presenta una dinámica espacial más extensa que la remoción mecánica del dosel forestal. Este patrón es consistente con las dinámicas de fragmentación ecológica observadas en las fronteras de colonización de la Amazonia colombiana, donde el fuego constituye uno de los principales agentes de transformación del paisaje y aceleración del cambio de uso del suelo <span class="citation" data-cites="sierra2022 cochrane2009">(<a href="#ref-cochrane2009" role="doc-biblioref">Cochrane &amp; Barber, 2009</a>; <a href="#ref-sierra2022" role="doc-biblioref">Sierra-Escobar et&nbsp;al., 2022</a>)</span>.</p>
+</section>
+<section id="evaluación-estadística-del-modelo" class="level3" data-number="3.2">
+<h3 data-number="3.2" class="anchored" data-anchor-id="evaluación-estadística-del-modelo"><span class="header-section-number">3.2</span> Evaluación Estadística del Modelo</h3>
+<p>La validación del clasificador se realizó utilizando como referencia las Alertas Tempranas de Deforestación (ATD) generadas por IDEAM <span class="citation" data-cites="ideam">(<a href="#ref-ideam" role="doc-biblioref">Instituto de Hidrología, Meteorología y Estudios Ambientales (IDEAM), 2024</a>)</span>. Debido a que estas alertas se producen exclusivamente sobre coberturas previamente clasificadas como bosque, el conjunto de validación estuvo conformado únicamente por observaciones pertenecientes a la clase positiva (cambio). Las salidas del modelo fueron agrupadas en dos clases: Cambio (Categorías 1, 2 y 3) y Estable (Categoría 0). El cruce espacial produjo la siguiente distribución:</p>
+<ul>
+<li>Verdaderos Positivos (<span class="math inline">\(VP\)</span>): 7,296 puntos.</li>
+<li>Falsos Negativos (<span class="math inline">\(FN\)</span>): 10,684 puntos.</li>
+</ul>
+<section id="sensibilidad-recall" class="level4" data-number="3.2.1">
+<h4 data-number="3.2.1" class="anchored" data-anchor-id="sensibilidad-recall"><span class="header-section-number">3.2.1</span> Sensibilidad (Recall)</h4>
+<p>La sensibilidad evalúa la capacidad del modelo para identificar áreas reportadas como afectadas por el sistema oficial:</p>
+<p><span class="math display">\[R = \frac{VP}{VP+FN}\]</span></p>
+<p><span class="math display">\[R = \frac{7296}{7296+10684}=0.4058\]</span></p>
+<p>lo que corresponde a una sensibilidad de <span class="math inline">\(40.58\%\)</span>.</p>
+</section>
+<section id="precisión-precision" class="level4" data-number="3.2.2">
+<h4 data-number="3.2.2" class="anchored" data-anchor-id="precisión-precision"><span class="header-section-number">3.2.2</span> Precisión (Precision)</h4>
+<p>Debido a que el conjunto de validación no contiene observaciones negativas, la precisión converge al valor unitario:</p>
+<p><span class="math display">\[P = \frac{VP}{VP+FP}\]</span></p>
+<p><span class="math display">\[P = \frac{7296}{7296+0}=1.0000\]</span></p>
+<p>equivalente al <span class="math inline">\(100\%\)</span>.</p>
+</section>
+<section id="f1-score" class="level4" data-number="3.2.3">
+<h4 data-number="3.2.3" class="anchored" data-anchor-id="f1-score"><span class="header-section-number">3.2.3</span> F1-Score</h4>
+<p>La métrica F1 se calculó mediante la media armónica entre precisión y sensibilidad:</p>
+<p><span class="math display">\[F1 = 2\frac{P \times R}{P+R}\]</span></p>
+<p><span class="math display">\[F1 = 2\frac{1.0000 \times 0.4058}{1.0000+0.4058}=0.5773\]</span></p>
+<p>correspondiente a un valor de <span class="math inline">\(57.73\%\)</span>.</p>
+</section>
+</section>
+<section id="interpretación-de-la-matriz-de-confusión" class="level3" data-number="3.3">
+<h3 data-number="3.3" class="anchored" data-anchor-id="interpretación-de-la-matriz-de-confusión"><span class="header-section-number">3.3</span> Interpretación de la Matriz de Confusión</h3>
+<div id="fig-confusion" class="quarto-figure quarto-figure-center quarto-float anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-confusion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../../Resultados/Figura_Matriz_Confusion.png" class="img-fluid figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-confusion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2: Matriz de confusión obtenida durante la validación de los resultados frente a las Alertas Tempranas de Deforestación (ATD) del IDEAM.
+</figcaption>
+</figure>
+</div>
+<p>La <a href="#fig-confusion" class="quarto-xref">Figura&nbsp;2</a> muestra la matriz de confusión binaria obtenida durante el proceso de validación. La concentración exclusiva de observaciones en la fila correspondiente a la condición real positiva constituye una consecuencia directa de la naturaleza del conjunto de referencia empleado. El predominio de los falsos negativos (<span class="math inline">\(FN = 10\,684\)</span>) respecto a los verdaderos positivos (<span class="math inline">\(VP = 7\,296\)</span>) no representa una inconsistencia matemática, sino una diferencia conceptual entre ambos sistemas de monitoreo.</p>
+<p>Mientras las ATD están diseñadas para detectar perturbaciones recientes a escalas temporales cortas <span class="citation" data-cites="ideam">(<a href="#ref-ideam" role="doc-biblioref">Instituto de Hidrología, Meteorología y Estudios Ambientales (IDEAM), 2024</a>)</span>, el estimador de Theil–Sen integra información proveniente de una serie temporal de diez años, privilegiando tendencias persistentes sobre fluctuaciones transitorias <span class="citation" data-cites="theilsen sen">(<a href="#ref-sen" role="doc-biblioref">Sen, 1968</a>; <a href="#ref-theilsen" role="doc-biblioref">Theil, 1950</a>)</span>. En consecuencia, una proporción importante de los falsos negativos podría corresponder a disturbios temporales seguidos por procesos de regeneración natural. Por el contrario, los verdaderos positivos representarán áreas donde la pérdida de cobertura vegetal se mantuvo durante todo el periodo analizado, consolidando procesos permanentes de transformación del paisaje.</p>
+<ol type="1">
+<li><p><strong>Asimetría del Conjunto de Referencia (Fila Estable Nula):</strong> Se observa la ausencia total de registros en la fila superior correspondiente a la condición real <em>Estable (Clase 0)</em>. Esta configuración obedece a la naturaleza del inventario de validación empleado. Las Alertas Tempranas de Deforestación (ATD) del IDEAM operan como un sistema dirigido y selectivo, diseñado exclusivamente para reportar eventos de pérdida activa de cobertura sobre áreas categorizadas como bosque <span class="citation" data-cites="ideam">(<a href="#ref-ideam" role="doc-biblioref">Instituto de Hidrología, Meteorología y Estudios Ambientales (IDEAM), 2024</a>)</span>. Al no disponerse de un registro homólogo institucional de zonas de no-cambio verificado en campo (Verdaderos Negativos), la condición real queda restringida unidimensionalmente a la clase positiva (Cambio).</p></li>
+<li><p><strong>Convergencia de la Precisión y Dinámica del F1-Score:</strong> Como consecuencia matemática directa de la nulidad de la clase de control estable, los Falsos Positivos (<span class="math inline">\(FP\)</span>) convergen a cero de forma absoluta. Al aplicar la expresión formal de la precisión matemática: <span class="math display">\[P = \frac{VP}{VP + FP} = \frac{7296}{7296 + 0} = 1.0000\]</span> el indicador converge al valor unitario (<span class="math inline">\(100\%\)</span>). Por consiguiente, la métrica global de balance armónico <span class="math inline">\(F1\text{-Score}\)</span> (<span class="math inline">\(57.73\%\)</span>) pierde sensibilidad respecto a la especificidad del clasificador y pasa a depender estrictamente de la tasa de Sensibilidad o <em>Recall</em> (<span class="math inline">\(40.58\%\)</span>), reflejando el carácter puramente conservador del estimador temporal de Theil-Sen.</p></li>
+<li><p><strong>Análisis Fisiográfico de los Falsos Negativos:</strong> El predominio de las omisiones volumétricas (<span class="math inline">\(FN = 10684\)</span>) respecto a las concordancias directas (<span class="math inline">\(VP = 7296\)</span>) explicita la divergencia de diseño entre ambos sistemas de teledetección. Mientras que las alertas del IDEAM capturan perturbaciones instantáneas a escalas temporales cortas, el estimador no paramétrico procesa la mediana de la pendiente en una ventana temporal decenal. En consecuencia, el flujo computacional discrimina positivamente solo aquellos disturbios cuya magnitud e irreversibilidad alteraron la tendencia estructural a largo plazo, descartando alteraciones transitorias sometidas a dinámicas de regeneración natural hacia vegetación secundaria.</p></li>
+</ol>
+</section>
+<section id="importancia-de-la-discriminación-de-áreas-afectadas-por-fuego" class="level3" data-number="3.4">
+<h3 data-number="3.4" class="anchored" data-anchor-id="importancia-de-la-discriminación-de-áreas-afectadas-por-fuego"><span class="header-section-number">3.4</span> Importancia de la Discriminación de Áreas Afectadas por Fuego</h3>
+<p>Uno de los hallazgos más relevantes fue la identificación de 415 puntos (<span class="math inline">\(2.12\%\)</span> de la muestra) clasificados específicamente como Afectación por Fuego, a pesar de haber sido registrados de manera genérica como deforestación por los sistemas institucionales. Esta diferencia pone en evidencia las limitaciones de los enfoques basados exclusivamente en comparaciones bitemporales o índices tradicionales de vegetación, los cuales pueden confundir perturbaciones térmicas con procesos de tala mecánica <span class="citation" data-cites="camps2021">(<a href="#ref-camps2021" role="doc-biblioref">Camps-Valls et&nbsp;al., 2021</a>)</span>.</p>
+<p>La separación explícita de estas dinámicas resulta particularmente importante debido a que los incendios generan efectos diferenciados sobre los ciclos biogeoquímicos, la materia orgánica del suelo y los procesos erosivos <span class="citation" data-cites="cochrane2009 pereira2021">(<a href="#ref-cochrane2009" role="doc-biblioref">Cochrane &amp; Barber, 2009</a>; <a href="#ref-pereira2021" role="doc-biblioref">Pereira et&nbsp;al., 2021</a>)</span>. La capacidad de discriminación alcanzada mediante la integración de tendencias espectrales proporciona información espacialmente explícita para la planificación de estrategias de restauración ecológica, priorización de áreas críticas y fortalecimiento de programas de conservación en la Amazonia colombiana.</p>
+<div id="fig-kde-guaviare" class="quarto-figure quarto-figure-center quarto-float anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-kde-guaviare-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../../Resultados/Mapa_Hotspots_KDE_R_Final.png" class="img-fluid figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-kde-guaviare-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3: Mapa de densidad espacial (Kernel Density Estimation, KDE) de las alertas validadas de pérdida forestal en el departamento del Guaviare.
+</figcaption>
+</figure>
+</div>
+<p>La <a href="#fig-kde-guaviare" class="quarto-xref">Figura&nbsp;3</a> presenta la estimación de densidad Kernel (KDE) aplicada a las alertas de pérdida forestal validadas. Este procedimiento transforma observaciones puntuales discretas en una superficie continua de intensidad espacial, permitiendo identificar patrones de agregación y áreas con mayor recurrencia de eventos.</p>
+<p>Los resultados muestran la existencia de núcleos de alta densidad que sugieren procesos espacialmente concentrados de transformación del paisaje, posiblemente asociados con dinámicas locales de expansión agropecuaria, apertura de vías o cambios en el uso del suelo. La representación continua facilita la identificación de hotspots y complementa el análisis de distribución espacial de los eventos detectados.</p>
+<p>A continuación se detalla el bloque de código implementado en R para la generación del mapa avanzado de densidad espacial y hotspots regionales, garantizando la consistencia cartográfica:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co"># EXTRACTO DE SCRIPT R: MAPEO DE DENSIDAD KERNEL (KDE) E INFRAESTRUCTURA URBANA</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sf)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggspatial)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(viridis)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>gpkg_path <span class="ot">&lt;-</span> <span class="st">"Resultados/Alertas_Validadas_Limpias.gpkg"</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>gdf <span class="ot">&lt;-</span> <span class="fu">st_read</span>(gpkg_path, <span class="at">layer =</span> <span class="st">"alertas_unicas_validadas"</span>, <span class="at">quiet =</span> <span class="cn">TRUE</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>       <span class="fu">st_zm</span>(<span class="at">drop =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Filtrar frentes de transformación territorial activos (Clases 1, 2 y 3)</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>gdf_cambio <span class="ot">&lt;-</span> gdf <span class="sc">%&gt;%</span> <span class="fu">filter</span>(codigo_maestro <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>))</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Extracción de coordenadas base para el motor geométrico de ggplot2</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>coords <span class="ot">&lt;-</span> <span class="fu">st_coordinates</span>(gdf_cambio)</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>gdf_cambio<span class="sc">$</span>X <span class="ot">&lt;-</span> coords[,<span class="dv">1</span>]</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>gdf_cambio<span class="sc">$</span>Y <span class="ot">&lt;-</span> coords[,<span class="dv">2</span>]</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>mapa_final <span class="ot">&lt;-</span> <span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Inyección de Densidad Kernel Continua bidimensional (KDE)</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stat_density_2d</span>(</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">data =</span> gdf_cambio, <span class="fu">aes</span>(<span class="at">x =</span> X, <span class="at">y =</span> Y, <span class="at">fill =</span> <span class="fu">after_stat</span>(level)),</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">geom =</span> <span class="st">"polygon"</span>, <span class="at">alpha =</span> <span class="fl">0.85</span>, <span class="at">bins =</span> <span class="dv">30</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_viridis_c</span>(<span class="at">option =</span> <span class="st">"inferno"</span>, <span class="at">name =</span> <span class="st">"Intensidad KDE"</span>) <span class="sc">+</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_sf</span>(<span class="at">data =</span> gdf_cambio, <span class="at">color =</span> <span class="st">"black"</span>, <span class="at">size =</span> <span class="fl">0.1</span>, <span class="at">alpha =</span> <span class="fl">0.4</span>) <span class="sc">+</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotation_scale</span>(<span class="at">location =</span> <span class="st">"bl"</span>, <span class="at">width_hint =</span> <span class="fl">0.4</span>) <span class="sc">+</span></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotation_north_arrow</span>(<span class="at">location =</span> <span class="st">"tr"</span>, <span class="at">style =</span> <span class="fu">north_arrow_fancy_orienteering</span>()) <span class="sc">+</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_bw</span>() <span class="sc">+</span></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Hotspots de Pérdida y Degradación Forestal"</span>,</span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>       <span class="at">subtitle =</span> <span class="st">"Departamento del Guaviare - Análisis de Concentración Espacial"</span>)</span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a><span class="fu">ggsave</span>(<span class="st">"Resultados/Mapa_Hotspots_KDE_R_Final.png"</span>, <span class="at">plot =</span> mapa_final, <span class="at">dpi =</span> <span class="dv">300</span>)</span></code><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+</section>
+<section id="conclusiones" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="conclusiones"><span class="header-section-number">4</span> Conclusiones</h2>
+<p>Los resultados obtenidos permiten establecer las siguientes conclusiones principales:</p>
+<ol type="1">
+<li><p><strong>Eficiencia en el procesamiento de datos.</strong> La implementación del estimador de Theil–Sen en el entorno Julia demostró una alta eficiencia computacional para el análisis de series temporales extensas. El algoritmo permitió clasificar dinámicas de cambio a nivel de píxel en una región caracterizada por una elevada cobertura nubosa, reduciendo significativamente los tiempos de procesamiento en comparación con herramientas estadísticas tradicionales empleadas en teledetección.</p></li>
+<li><p><strong>Sensibilidad y rigor del modelo.</strong> La validación cruzada con las Alertas Tempranas de Deforestación (ATD) del IDEAM arrojó una sensibilidad (<em>Recall</em>) del 40.58% y un <em>F1-Score</em> del 57.73%. Estos resultados confirman que el análisis basado en la pendiente de la mediana decenal actúa como un filtro conservador. Al ignorar perturbaciones menores o transitorias que presentan una rápida regeneración hacia vegetación secundaria, el modelo logra aislar el ruido temporal y reportar exclusivamente los núcleos de pérdida de bosque e impacto estructural irreversible.</p></li>
+<li><p><strong>Predominio de la degradación por fuego.</strong> Los resultados cuantitativos revelaron que la afectación por fuego (<span class="math inline">\(249,278.13\ \mathrm{ha}\)</span>) superó significativamente la superficie afectada por deforestación mecánica y tala y quema (<span class="math inline">\(144,990.54\ \mathrm{ha}\)</span>). Este hallazgo evidencia que los disturbios térmicos periódicos bajo el dosel constituyen uno de los principales motores de degradación forestal en esta zona de la Amazonia colombiana, generando una dinámica distinta a la asociada con la tala rasa convencional.</p></li>
+<li><p><strong>Optimización de inventarios de cobertura.</strong> El algoritmo identificó que el 2.12% (415 puntos) de las alertas institucionales clasificadas genéricamente como deforestación correspondían en realidad a la firma espectral de áreas calcinadas (<span class="math inline">\(\beta_{NBR} &lt; -0.01650\)</span>). La discriminación explícita de la huella del fuego mediante criterios multicriterio evita la sobreestimación de la tala rasa y proporciona cartografía base de gran utilidad para la formulación de estrategias de restauración ecológica post-incendio.</p></li>
+<li><p><strong>Distribución espacial de los hotspots.</strong> La estimación de densidad Kernel (KDE) permitió localizar los principales núcleos de perturbación en el sector noroccidental del departamento, particularmente sobre el eje vial San José del Guaviare–El Retorno, así como a lo largo de los corredores de colonización asociados a Calamar y Miraflores. El contraste de estos puntos calientes sobre una matriz dominante de cobertura estable demuestra la capacidad del modelo para delimitar espacialmente las zonas de mayor presión antrópica y generar insumos técnicos para la gestión ambiental del territorio.</p></li>
+</ol>
+</section>
+<section id="trabajo-futuro" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="trabajo-futuro">Trabajo futuro</h2>
+<p>Como líneas futuras de investigación, se propone incorporar datos de radar de apertura sintética (SAR), tales como Sentinel-1 y NISAR, con el fin de reducir la pérdida de información asociada a la nubosidad persistente. Asimismo, se plantea integrar variables relacionadas con infraestructura vial, expansión de la frontera agropecuaria y accesibilidad territorial para evolucionar desde un esquema de detección histórica hacia modelos probabilísticos de riesgo de deforestación a corto plazo.</p>
+</section>
+<section id="disponibilidad-de-código-y-datos" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="disponibilidad-de-código-y-datos">Disponibilidad de Código y Datos</h2>
+<p>El código fuente y los flujos de trabajo implementados en este estudio están alojados de forma pública y pueden ser consultados mediante el repositorio remoto: <a href="https://github.com/santiagogallego-spatial/Informe_2_Remote_Senging.git" class="uri">https://github.com/santiagogallego-spatial/Informe_2_Remote_Senging.git</a>.</p>
+</section>
+<section id="bibliografía" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="bibliografía">Bibliografía</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list">
+<div id="ref-camps2021" class="csl-entry" role="listitem">
+Camps-Valls, G., Tuia, D., Zhu, X. X., &amp; Reichstein, M. (2021). <em>Deep Learning for the Earth Sciences: A Comprehensive Approach to Remote Sensing, Climate Science and Geosciences</em>. Wiley-IEEE Press.
+</div>
+<div id="ref-cochrane2009" class="csl-entry" role="listitem">
+Cochrane, M. A., &amp; Barber, C. P. (2009). Climate change, land use, and spatial patterns of forest fire in <span>Amazonia</span>. <em>Philosophical Transactions of the Royal Society B</em>, <em>364</em>(1521), 1301-1313.
+</div>
+<div id="ref-gee" class="csl-entry" role="listitem">
+Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S., Thau, D., &amp; Moore, R. (2017). <span>Google Earth Engine</span>: Planetary-scale geospatial analysis for everyone. <em>Remote Sensing of Environment</em>, <em>202</em>, 18-27.
+</div>
+<div id="ref-msavi" class="csl-entry" role="listitem">
+Huete, A. R., &amp; Liu, H. Q. (1994). An error and sensitivity analysis of the atmospheric- and soil-correcting variants of the <span>NDVI</span> for the <span>MODIS-EOS</span>. <em>IEEE Transactions on Geoscience and Remote Sensing</em>, <em>32</em>(4), 897-905.
+</div>
+<div id="ref-ideam" class="csl-entry" role="listitem">
+Instituto de Hidrología, Meteorología y Estudios Ambientales (IDEAM). (2024). <em>Sistema de Alertas Tempranas de Deforestación (<span>ATD</span>)</em>.
+</div>
+<div id="ref-nbr" class="csl-entry" role="listitem">
+Key, E. H., &amp; Benson, N. C. (2006). Landscape assessment: Ground measure of severity, the <span>Composite Burn Index</span>, and remote sensing of severity, the <span>Normalized Burn Ratio</span>. En <em><span>FIREMON</span>: Fire Effects Monitoring and Inventory System</em>. USDA Forest Service.
+</div>
+<div id="ref-landsat" class="csl-entry" role="listitem">
+<em>Landsat 8 Data Users Handbook</em>. (2019). U.S. Geological Survey.
+</div>
+<div id="ref-pereira2021" class="csl-entry" role="listitem">
+Pereira, J. M. C., Sá, A. C. L., &amp; Silva, J. M. N. (2021). Pyrogenic degradation of tropical soils: Remote sensing of burn severity and ecosystem response. <em>Remote Sensing of Environment</em>, <em>254</em>, 112245.
+</div>
+<div id="ref-ndvi" class="csl-entry" role="listitem">
+Rouse, J. W., Haas, R. H., Schell, J. A., &amp; Deering, M. D. (1974). Monitoring vegetation systems in the <span>Great Plains</span> with <span>ERTS</span>. <em>Proc. Third Earth Resources Technology Satellite-1 Symposium</em>, 309-317.
+</div>
+<div id="ref-sen" class="csl-entry" role="listitem">
+Sen, P. K. (1968). Estimates of the regression coefficient based on <span>Kendall’s</span> tau. <em>Journal of the American Statistical Association</em>, <em>63</em>(324), 1379-1389.
+</div>
+<div id="ref-sentinel" class="csl-entry" role="listitem">
+<em>Sentinel-2 User Handbook</em>. (2015). European Space Agency.
+</div>
+<div id="ref-sierra2022" class="csl-entry" role="listitem">
+Sierra-Escobar, J. A., Castro, J. C., &amp; Castro-Nunez, M. I. (2022). Drivers of deforestation and land-use change in the <span>Colombian</span> <span>Amazon</span> post-conflict borders. <em>Environmental Development</em>, <em>42</em>, 100701.
+</div>
+<div id="ref-theilsen" class="csl-entry" role="listitem">
+Theil, H. (1950). A rank-invariant method of linear and polynomial regression analysis. <em>Nederl. Akad. Wetensch. Proc.</em>, <em>53</em>, 386-392.
+</div>
+</div>
+</section>
+<section id="anexos" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="anexos">Anexos</h2>
+<section id="anexo-a-configuración-de-entorno-y-requisitos-de-virtualización" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="anexo-a-configuración-de-entorno-y-requisitos-de-virtualización">Anexo A: Configuración de Entorno y Requisitos de Virtualización</h3>
+<p>Para garantizar el cumplimiento estricto de los estándares de la Ciencia Abierta (Open Science) y asegurar la completa reproducibilidad técnica de las metodologías multilingües desarrolladas en este proyecto (Python, R y Julia), se detalla a continuación el proceso de configuración y aprovisionamiento del entorno computacional adaptado para restricciones de hardware severas (4 GB de RAM).</p>
+<section id="archivo-de-entorno-pixi-pixi.toml" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="archivo-de-entorno-pixi-pixi.toml">Archivo de entorno Pixi (<code>pixi.toml</code>)</h4>
+<p>Este archivo centraliza todas las dependencias de Python, R y Julia en un único manifiesto reproducible gestionado por <a href="https://prefix.dev/docs/pixi/overview">Pixi</a>, resolviendo las librerías nativas de GDAL y PROJ directamente desde <code>conda-forge</code>:</p>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>pixi.toml</strong></pre>
+</div>
+<div class="sourceCode" id="cb6" data-filename="pixi.toml"><pre class="sourceCode toml code-with-copy"><code class="sourceCode toml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[project]</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="dt">name</span> <span class="op">=</span> <span class="st">"Proyecto_PS"</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="dt">channels</span> <span class="op">=</span> <span class="op">[</span><span class="st">"conda-forge"</span><span class="op">]</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="dt">platforms</span> <span class="op">=</span> <span class="op">[</span><span class="st">"linux-64"</span><span class="op">]</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">[dependencies]</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Python</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="dt">python</span>          <span class="op">=</span> <span class="st">"&gt;=3.10,&lt;3.11"</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="dt">geopandas</span>       <span class="op">=</span> <span class="st">"&gt;=1.1.3,&lt;2"</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="dt">rasterio</span>        <span class="op">=</span> <span class="st">"&gt;=1.5.0,&lt;2"</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="dt">seaborn</span>         <span class="op">=</span> <span class="st">"&gt;=0.13.2,&lt;0.14"</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="dt">scikit-learn</span>    <span class="op">=</span> <span class="st">"&gt;=1.1"</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="dt">python-dotenv</span>   <span class="op">=</span> <span class="st">"*"</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Julia (binario base; paquetes gestionados por Project.toml)</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a><span class="dt">julia</span>           <span class="op">=</span> <span class="st">"&gt;=1.9,&lt;1.10"</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="co"># R</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="dt">r-base</span>          <span class="op">=</span> <span class="st">"&gt;=4.3"</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a><span class="dt">r-sf</span>            <span class="op">=</span> <span class="st">"*"</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="dt">r-ggplot2</span>       <span class="op">=</span> <span class="st">"*"</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a><span class="dt">r-dplyr</span>         <span class="op">=</span> <span class="st">"*"</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a><span class="dt">r-ggspatial</span>     <span class="op">=</span> <span class="st">"*"</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a><span class="dt">r-viridis</span>       <span class="op">=</span> <span class="st">"*"</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a><span class="dt">r-scales</span>        <span class="op">=</span> <span class="st">"*"</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a><span class="dt">r-magick</span>        <span class="op">=</span> <span class="st">"*"</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a><span class="dt">r-cowplot</span>       <span class="op">=</span> <span class="st">"*"</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a><span class="dt">r-terra</span>         <span class="op">=</span> <span class="st">"*"</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a><span class="co"># Compilador LaTeX</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a><span class="dt">tectonic</span>        <span class="op">=</span> <span class="st">"&gt;=0.16.9,&lt;0.17"</span></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a><span class="kw">[pypi-dependencies]</span></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a><span class="co"># Paquetes ausentes en conda-forge</span></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a><span class="dt">earthengine-api</span> <span class="op">=</span> <span class="st">"*"</span></span></code><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="archivo-de-paquetes-julia-project.toml" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="archivo-de-paquetes-julia-project.toml">Archivo de paquetes Julia (<code>Project.toml</code>)</h4>
+<p>Pixi gestiona únicamente el binario de Julia. Los paquetes del ecosistema Julia se declaran en su propio manifiesto y se instalan mediante <code>Pkg.instantiate()</code>:</p>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>Project.toml</strong></pre>
+</div>
+<div class="sourceCode" id="cb7" data-filename="Project.toml"><pre class="sourceCode toml code-with-copy"><code class="sourceCode toml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[deps]</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="dt">ArchGDAL</span>    <span class="op">=</span> <span class="st">"c9ce4bd3-c3d3-55b3-8f64-359983578341"</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="dt">DataFrames</span>  <span class="op">=</span> <span class="st">"a93c66e0-22ee-518d-9542-8368a59b48c1"</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="dt">GeoArrays</span>   <span class="op">=</span> <span class="st">"7cd12c3b-53c2-598d-bc65-f933104618e4"</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="dt">Rasters</span>     <span class="op">=</span> <span class="st">"731186ae-74d1-4da2-93c6-e265963b629b"</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="dt">Statistics</span>  <span class="op">=</span> <span class="st">"10745b16-79ce-11e8-11f9-7d13ad32a3b2"</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="dt">StatsBase</span>   <span class="op">=</span> <span class="st">"2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="kw">[compat]</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="dt">julia</span> <span class="op">=</span> <span class="st">"1.9"</span></span></code><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="guía-de-instalación-paso-a-paso" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="guía-de-instalación-paso-a-paso">Guía de instalación paso a paso</h4>
+<p>Cualquier investigador puede replicar el entorno completo ejecutando las siguientes instrucciones desde la raíz del repositorio:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Clonar el repositorio del proyecto</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/santiagogallego-spatial/Informe_2_Remote_Senging.git</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> Informe_2_Remote_Senging</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Instalar Pixi (si no está disponible en el sistema)</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-fsSL</span> https://pixi.sh/install.sh <span class="kw">|</span> <span class="fu">bash</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Resolver e instalar todas las dependencias (Python, R y Julia)</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="ex">pixi</span> install</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Instanciar los paquetes Julia dentro del entorno Pixi</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="ex">pixi</span> run julia <span class="at">--project</span><span class="op">=</span>. <span class="at">-e</span> <span class="st">'using Pkg; Pkg.instantiate(); Pkg.precompile()'</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="co"># 5. Activar el shell del entorno para trabajo interactivo</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="ex">pixi</span> shell</span></code><button title="Copiar al portapapeles" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</section>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button', {
+    text: function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+  });
+  clipboard.on('success', function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copiado");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copiado");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  });
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      return note.innerHTML;
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

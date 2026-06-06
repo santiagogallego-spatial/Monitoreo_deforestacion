@@ -1,0 +1,39 @@
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# ── R ─────────────────────────────────────────────────────────────────────────
+.RData
+.Rhistory
+.Rprofile
+
+# ── Datos pesados (rasters, vectores) ─────────────────────────────────────────
+Resultados/Analisis_Tendencias/*.tif
+Resultados/Analisis_Tendencias/*.tif.aux.xml
+Resultados/Mapa_Maestro_Cambio.tif
+Resultados/Mapa_Maestro_Cambio.tif.aux.xml
+Resultados/Alertas_Validadas.gpkg
+Resultados/Alertas_Validadas_Limpias.gpkg
+
+# ── Salidas cartográficas (se regeneran con los scripts) ──────────────────────
+# Comenta las dos líneas siguientes si quieres versionar las figuras finales
+Resultados/Figura_Matriz_Confusion.png
+Resultados/Mapa_Hotspots_KDE_R_Final.png
+
+# ── Secretos ──────────────────────────────────────────────────────────────────
+Scripts/01_Download/.env
+*.env
+
+# ── Artefactos de Quarto (se regeneran con quarto render) ─────────────────────
+Scripts/05_latex/*_files/
+
+# ── Reporte de texto plano ────────────────────────────────────────────────────
+reporte_guaviare.txt
+Gallego_informe_2.pdf
+proyecto.pdf
+proyecto.html
+proyecto.qmd
+
+*.tif
+*.tiff
+*.png

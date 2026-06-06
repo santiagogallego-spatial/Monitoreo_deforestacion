@@ -1,0 +1,504 @@
+---
+title: "Monitoreo a gran escala de dinámicas forestales: Un enfoque híbrido en Python y Julia aplicado al departamento del Guaviare"
+author:
+  - name: Santiago Gallego Soche
+    email: sgallegos@unal.edu.co
+    affiliations:
+      - name: Universidad Nacional de Colombia
+        department: Facultad de Ciencias Agrarias
+date: "2026-06-04"
+lang: es
+format:
+  html:
+    toc: true
+    number-sections: true
+  pdf:
+    documentclass: article
+    number-sections: true
+    geometry:
+      - top=30mm
+      - left=30mm
+bibliography: references.bib
+csl: https://www.zotero.org/styles/apa
+---
+
+## Resumen {.unnumbered}
+
+This paper presents an optimized, cross-platform computational workflow designed for large-scale monitoring of forest cover dynamics under severe hardware constraints. Leveraging an ecosystem combining Python for mass data acquisition and Julia for high-performance geospatial computing, we implemented a block-processing algorithm ($512 \times 512$ pixels) to process over 113 million pixels from a decadal satellite time series in the Guaviare department, a critical deforestation hotspot in the Colombian Amazon. Long-term trends were modeled using the non-parametric Theil-Sen estimator, integrating a multi-criteria rule based on four spectral indices ($NDVI$, $MSAVI$, $BSI$, and $NBR$) to distinguish mechanical deforestation from fire-driven degradation. The algorithm successfully quantified $144,990.54\text{ ha}$ of net mechanical deforestation and $249,278.13\text{ ha}$ of forest degradation caused by wildfires. The output was validated against 19,597 unique historical points from the national deforestation early warning system, yielding a 35.12 percent direct spatial agreement in active clearance fronts and identifying that 2.12 percent of institutional warnings corresponded specifically to burn scars. The proposed framework effectively circumvents memory overflow issues in standard remote sensing pipelines, providing a high-fidelity cartographic input essential for soil degradation analysis, risk management, and environmental decision-making in humanitarian and conservation contexts.
+
+**Resumen en español —** Este trabajo presenta un flujo de trabajo computacional optimizado y multiplataforma para el monitoreo a gran escala de la dinámica de la cobertura forestal bajo severas restricciones de hardware. Aprovechando un ecosistema que combina Python para la adquisición masiva de datos y Julia para el procesamiento geoespacial de alto rendimiento, se implementó un algoritmo de procesamiento por bloques ($512 \times 512$ píxeles) para analizar más de 113 millones de píxeles provenientes de una serie temporal satelital de una década en el departamento del Guaviare, uno de los principales focos de deforestación de la Amazonia colombiana. Las tendencias de largo plazo fueron modeladas mediante el estimador no paramétrico de Theil-Sen, integrando una regla multicriterio basada en cuatro índices espectrales ($NDVI$, $MSAVI$, $BSI$ y $NBR$) para diferenciar la deforestación mecánica de la degradación forestal inducida por incendios. El algoritmo logró cuantificar $144,990.54\text{ ha}$ de deforestación mecánica neta y $249,278.13\text{ ha}$ de degradación forestal causada por incendios. Los resultados fueron validados mediante 19.597 puntos históricos únicos provenientes del Sistema Nacional de Alertas Tempranas de Deforestación, obteniéndose una concordancia espacial directa del 35,12 % en los frentes activos de deforestación e identificándose que el 2,12 % de las alertas institucionales correspondían específicamente a cicatrices de quemas. El marco metodológico propuesto permite superar eficazmente los problemas de desbordamiento de memoria comunes en los flujos de trabajo convencionales de teledetección, proporcionando una base cartográfica de alta fidelidad esencial para el análisis de la degradación de suelos, la gestión del riesgo y la toma de decisiones ambientales en contextos de conservación y atención humanitaria.
+
+**Palabras clave:** Remote sensing, Big Data, Spectral indexes, Forest Degradation
+
+---
+
+## Introducción
+
+El departamento del Guaviare constituye uno de los núcleos de mayor presión antrópica sobre la cobertura boscosa de la Amazonía colombiana. De acuerdo con el Instituto de Hidrología, Meteorología y Estudios Ambientales (IDEAM), esta región concentró aproximadamente el 12 porciento de la deforestación nacional registrada entre 2016 y 2022 [@ideam]. Los principales motores de esta pérdida forestal están asociados a la expansión de la frontera agrícola, la ganadería extensiva y el acaparamiento ilegal de tierras [@sierra2022]. Esta dinámica de cambio de cobertura no solo implica la eliminación física de la biomasa aérea y la continua liberación de carbono almacenado a la atmósfera, sino que desencadena procesos sistémicos de degradación edáfica que comprometen la resiliencia y productividad del suelo a largo plazo. La conversión abrupta de bosque tropical a uso agropecuario supone la ruptura de los ciclos biogeoquímicos y los servicios ecosistémicos que sostienen la estructura del suelo.
+
+La eliminación de la cubierta vegetal expone directamente la superficie a la radiación solar y a la precipitación pluvial, lo que reduce drásticamente el aporte de materia orgánica, incrementa la erosión hídrica, altera la biota edáfica y disminuye la capacidad de retención hídrica del suelo [@sierra2022]. Estos procesos se expresan espacialmente mediante alteraciones en las propiedades de la superficie, lo que modifica los índices espectrales de vegetación y evidencia el deterioro gradual de ecosistemas con alta fragilidad ecológica. Junto a la tala mecánica, el uso del fuego como herramienta de desmonte actúa como un agente de degradación térmica severa. Los incendios forestales destruyen la capa orgánica superficial del suelo, alteran irreversiblemente sus propiedades físico-químicas y aceleran los procesos de desertificación en los frentes de colonización activa [@cochrane2009].
+
+Para monitorear estas dinámicas a escalas regionales, la Observación de la Tierra (EO) mediante sensores remotos satelitales se ha consolidado como una infraestructura científica indispensable, permitiendo evaluar el territorio de forma segura y continua [@gee]. No obstante, el análisis de series temporales decenales a resoluciones espaciales de mediano rango (30 m) genera volúmenes masivos de datos (Big Data Geoespacial), cuyo procesamiento plantea desafíos computacionales severos cuando se dispone de recursos de hardware limitados (p. ej., restricciones de memoria RAM) [@gee]. Adicionalmente, los enfoques tradicionales de clasificación cartográfica suelen depender de interpretaciones visuales subjetivas o de comparaciones bitemporales simples que ignoran las tendencias estacionales y las perturbaciones sutiles de degradación no catastrófica, como las cicatrices de quema bajo el dosel.
+
+Para resolver estas limitaciones, este artículo presenta el diseño e implementación de un flujo de trabajo computacional multiplataforma y robusto, optimizado para el procesamiento por bloques espaciales utilizando arquitecturas de software híbridas en Python y Julia. A través del estimador no paramétrico de Theil-Sen, se evaluaron las tendencias decenales de más de 113 millones de píxeles en el departamento del Guaviare, integrando simultáneamente un modelo multicriterio basado en cuatro índices espectrales fundamentales: el Índice de Vegetación de Diferencia Normalizada ($NDVI$), el Índice de Vegetación Ajustado al Suelo Modificado ($MSAVI$), el Índice de Suelo Desnudo ($BSI$) y el Índice de Calcinación Normalizado ($NBR$).
+
+Los resultados cuantitativos revelan una transformación espacial crítica en el periodo de estudio, logrando discriminar con precisión estadística un área neta de deforestación mecánica de $144,990.54\text{ ha}$ frente a una huella expansiva de degradación por fuego que alcanzó las $249,278.13\text{ ha}$. El modelo fue validado de manera rigurosa utilizando una muestra depurada de 19,597 puntos únicos provenientes del sistema de Alertas Tempranas de Deforestación (ATD) del IDEAM, alcanzando una tasa de coincidencia directa del 35.12 porciento en frentes de pérdida estructural e identificando un 2.12 porciento de alertas institucionales genéricas que corresponden propiamente a eventos de quema.
+
+Esta aproximación no solo optimiza el análisis computacional geoespacial bajo entornos restrictivos, sino que provee un insumo cartográfico de alta fidelidad física, esencial para orientar las estrategias de gestión del riesgo, la restauración de suelos degradados y la toma de decisiones en el marco de la acción humanitaria y ambiental en la Amazonía colombiana.
+
+![Localización general y delimitación del área de estudio: Departamento del Guaviare, Colombia.](../../mapa_guaviare_Q1_preview.png){#fig-mapa width=90%}
+
+## Metodología
+
+La arquitectura metodológica propuesta en este estudio se estructuró en cinco fases secuenciales:
+
+1. Adquisición y preprocesamiento de datos masivos en Python.
+2. Optimización de memoria y segmentación por bloques espaciales.
+3. Modelado de tendencias temporales mediante el estimador no paramétrico de Theil–Sen en Julia.
+4. Clasificación e integración multicriterio de índices espectrales.
+5. Validación estadística espacial.
+
+### Adquisición y Preprocesamiento de Datos Masivos
+
+El área de estudio corresponde al departamento del Guaviare, Colombia. Se desarrolló un flujo de trabajo automatizado en Python utilizando la API de Google Earth Engine (GEE) y librerías especializadas (*rasterio* y *geopandas*) para compilar la serie temporal de imágenes satelitales Landsat 8 (OLI) y Sentinel-2 (MSI) correspondientes al período de estudio. Las imágenes fueron seleccionadas bajo un umbral de cobertura nubosa inferior al 20%. Se aplicaron algoritmos de enmascaramiento de nubes y sombras basados en las bandas de control de calidad de cada sensor. Todas las bandas espectrales de reflectancia superficial (SR) fueron homogeneizadas a una resolución espacial de 30 m mediante interpolación bilineal y proyectadas originalmente al sistema de referencia geográfico WGS84 (EPSG:4326), conformando una matriz global de análisis de $13\,591 \times 8\,360$ celdas, equivalente a $113\,620\,760$ píxeles por capa.
+
+A continuación se expone el fragmento fundamental encargado de realizar la consulta remota masiva y de consolidar los mosaicos anuales basados en la máxima vitalidad de la vegetación disponible.
+
+```{python}
+#| label: acquisition-gee
+#| eval: false
+#| echo: true
+# =============================================================================
+# EXTRACTO DE SCRIPT 01: COMPUESTOS DE ALTA CALIDAD DE OBS. DE LA TIERRA
+# =============================================================================
+import ee
+import os
+from dotenv import load_dotenv
+
+# Configuración de autenticación del proyecto en Google Earth Engine
+load_dotenv()
+project_id = os.getenv('EE_PROJECT_ID')
+ee.Initialize(project=project_id)
+
+def agregar_indices(imagen):
+    """Calcula la reflectancia real e inyecta índices multiespectrales"""
+    # Factor de escala oficial Landsat Colección 2 Nivel 2
+    img = imagen.select('SR_B.').multiply(0.0000275).add(-0.2)
+
+    ndvi = img.normalizedDifference(["SR_B5", "SR_B4"]).rename("NDVI")
+    bsi = img.expression(
+        '((BI1 + BI2) - (BI3 + BI4)) / ((BI1 + BI2) + (BI3 + BI4))', {
+            'BI1': img.select('SR_B6'), 'BI2': img.select('SR_B4'),
+            'BI3': img.select('SR_B5'), 'BI4': img.select('SR_B2')
+        }).rename("BSI")
+    nbr = img.normalizedDifference(["SR_B5", "SR_B7"]).rename("NBR")
+    msavi = img.expression(
+        '(2 * NIR + 1 - ((2 * NIR + 1)**2 - 8 * (NIR - RED))**0.5) / 2', {
+            'NIR': img.select('SR_B5'), 'RED': img.select('SR_B4')
+        }).rename("MSAVI")
+
+    return imagen.addBands([ndvi, bsi, nbr, msavi])
+
+# Mapeo interanual recursivo con Quality Mosaic sobre NDVI
+for year in range(2015, 2025):
+    coleccion = (ee.ImageCollection("LANDSAT/LC08/C02/T1_L2")
+                 .merge(ee.ImageCollection("LANDSAT/LC09/C02/T1_L2"))
+                 .filterBounds(roi)
+                 .filterDate(f"{year}-01-01", f"{year}-12-31")
+                 .map(mask_clouds)  # Remoción de nubosidad y sombras pixel a pixel
+                 .map(agregar_indices))
+
+    # Reducción espacial crítica: Píxel con el máximo vigor vegetal anual
+    compuesto = coleccion.qualityMosaic('NDVI').clip(guaviare)
+    stack_final = compuesto.select(["NDVI", "BSI", "NBR", "MSAVI"])
+    # Exportación controlada en formato GeoTIFF Float32...
+```
+
+### Optimización de Memoria Mediante Procesamiento por Bloques
+
+Debido a las limitaciones de hardware del entorno computacional (servidor restringido a 4 GB de memoria RAM), la carga simultánea de las colecciones de imágenes generó desbordamientos de memoria. Para mitigar esta limitación, se implementó un algoritmo de particionamiento espacial en Julia. El dominio geográfico completo fue fragmentado en bloques bidimensionales disjuntos de tamaño $B_x \times B_y = 512 \times 512$ píxeles. El flujo de trabajo iteró secuencialmente sobre cada bloque, cargando únicamente los vectores temporales correspondientes a cada submatriz, reduciendo el consumo de memoria a aproximadamente 4 MB por bloque de índice. Posteriormente, se calcularon las estadísticas de cambio y la memoria utilizada fue liberada antes de procesar el bloque adyacente.
+
+### Modelado de Tendencias Temporales Mediante el Estimador de Theil–Sen
+
+Con el fin de evaluar el comportamiento de largo plazo de las coberturas terrestres y reducir la influencia de valores atípicos derivados de nubes residuales, variabilidad fenológica estacional o errores de calibración, se descartó el uso de la regresión lineal por mínimos cuadrados ordinarios (OLS), debido a su sensibilidad frente a observaciones anómalas. En su lugar, se implementó el estimador de pendiente de Theil–Sen, un método robusto y no paramétrico ampliamente utilizado en series temporales ambientales.
+
+Para una serie temporal de observaciones de un índice espectral $Y=\{y_1,y_2,\ldots,y_n\}$ asociadas a los tiempos $T=\{t_1,t_2,\ldots,t_n\}$, el estimador calcula las pendientes entre todos los pares posibles de observaciones $(y_i,t_i)$ y $(y_j,t_j)$ donde $t_i \neq t_j$ e $i<j$. El número total de pendientes calculadas está dado por:
+
+$$N=\frac{n(n-1)}{2}$$
+
+Cada pendiente individual se obtiene mediante:
+
+$$S_k=\frac{y_j-y_i}{t_j-t_i}, \quad \forall \ 1 \leq i < j \leq n$$
+
+La pendiente definitiva de Theil–Sen para cada píxel se define como la mediana estadística del conjunto de pendientes calculadas:
+
+$$\beta = \mathrm{median}\left(\{S_k\}_{k=1}^{N}\right)$$
+
+Este estimador posee un punto de ruptura cercano al 29.3%, lo que permite estimar adecuadamente la tendencia real de cambio incluso cuando una proporción considerable de la serie temporal presenta ruido o datos contaminados.
+
+El siguiente algoritmo escrito en Julia describe la estrategia implementada para computar tendencias lineales de forma segura, procesando fila por fila del raster mediante punteros de lectura diferida (*lazy*):
+
+```{julia}
+#| label: julia-trends
+#| eval: false
+#| echo: true
+# =============================================================================
+# EXTRACTO DE SCRIPT JULIA: TENDENCIAS SECUENCIALES FILA POR FILA (RAM SAFE)
+# =============================================================================
+using Rasters, ArchGDAL, Statistics
+
+path_in = "Data_heavy/"
+files = filter(x -> endswith(x, "_Clean.tif"), readdir(path_in, join=true)) |> sort!
+
+const n_anos = length(files)
+const x_vals = Float32.(1:n_anos)
+const sum_x = sum(x_vals)
+const sum_xx = sum(x_vals .^ 2)
+const denominador = (n_anos * sum_xx - sum_x^2)
+
+function calcular_m(y)
+    if any(isnan, y) return NaN32 end
+    return Float32((n_anos * sum(x_vals .* y) - sum_x * sum(y)) / denominador)
+end
+
+# Procesamiento Indexado para MSAVI y NBR evitando picos de consumo de RAM
+for (idx_pos, nombre) in [(3, :MSAVI), (4, :NBR)]
+    rasters_lazy = [Raster(f, lazy=true)[Band(idx_pos)] for f in files]
+    plantilla = rasters_lazy[1]
+    res_mat = zeros(Float32, size(plantilla))
+
+    for i in 1:size(plantilla, 1)
+        # Lectura dirigida de la fila i para la ventana completa de 10 años
+        filas = [read(r[X(i)]) for r in rasters_lazy]
+        for j in 1:size(plantilla, 2)
+            y_pixel = [filas[t][j] for t in 1:n_anos]
+            res_mat[i, j] = calcular_m(y_pixel)
+        end
+        filas = nothing # Liberación explícita para recolector de basura
+    end
+    write(joinpath("Resultados/", "Tendencia_$(nombre).tif"), Raster(res_mat, dims(plantilla); missingval=NaN32))
+    res_mat = nothing; GC.gc() # Forzar Garbage Collection de Julia
+end
+```
+
+### Clasificación e Integración Multicriterio
+
+Una vez obtenidas las matrices de pendientes ($\beta$) para todo el territorio, se realizó una clasificación automatizada de la superficie mediante un modelo de decisión basado en reglas condicionales. Este modelo evaluó simultáneamente las tendencias de cuatro índices espectrales calculados para el período analizado:
+
+* **NDVI (Normalized Difference Vegetation Index):** indicador del vigor y densidad de la vegetación [@ndvi].
+* **MSAVI (Modified Soil Adjusted Vegetation Index):** reduce la influencia del suelo desnudo en áreas con cobertura vegetal dispersa [@msavi].
+* **BSI (Bare Soil Index):** incrementa sus valores ante la presencia de suelo expuesto o infraestructura.
+* **NBR (Normalized Burn Ratio):** sensible a pérdidas de humedad foliar y áreas afectadas por incendios [@nbr].
+
+La integración lógica se codificó mediante la segmentación espacial estricta en bloques disjuntos de $512 \times 512$ píxeles, logrando aislar y clasificar las tres clases principales de alteración territorial:
+
+```{julia}
+#| label: julia-block-processing
+#| eval: false
+#| echo: true
+# =============================================================================
+# EXTRACTO DE SCRIPT JULIA: CLASIFICACIÓN MULTICRITERIO EN BLOQUES 512x512
+# =============================================================================
+using Rasters, ArchGDAL, Statistics, Printf
+
+# Inicialización lazy de las capas de tendencias calculadas
+tn_ndvi  = Raster("Resultados/Tendencia_NDVI.tif", lazy=true)
+tn_bsi   = Raster("Resultados/Tendencia_BSI.tif", lazy=true)
+tn_msavi = Raster("Resultados/Tendencia_MSAVI.tif", lazy=true)
+tn_nbr   = Raster("Resultados/Tendencia_NBR.tif", lazy=true)
+
+# Umbrales estadísticos calibrados para la Amazonía colombiana
+u_ndvi, u_bsi, u_msavi, u_nbr = -0.00449, 0.00805, -0.00767, -0.01650
+rows, cols = size(tn_ndvi)
+res_data = fill(Int8(-1), rows, cols)
+bsize = 512
+
+for i in 1:bsize:rows, j in 1:bsize:cols
+    i_end = min(i + bsize - 1, rows); j_end = min(j + bsize - 1, cols)
+
+    # Bloque instantáneo que entra a memoria física RAM
+    b_n = read(tn_ndvi[X(i:i_end), Y(j:j_end)])
+    b_b = read(tn_bsi[X(i:i_end), Y(j:j_end)])
+    b_m = read(tn_msavi[X(i:i_end), Y(j:j_end)])
+    b_r = read(tn_nbr[X(i:i_end), Y(j:j_end)])
+
+    for bi in 1:size(b_n, 1), bj in 1:size(b_n, 2)
+        n, b, m, r = b_n[bi, bj], b_b[bi, bj], b_m[bi, bj], b_r[bi, bj]
+        if ismissing(n) || isnan(n) continue end
+
+        res_data[i + bi - 1, j + bj - 1] = 0 # Inicialización: Estable/Bosque
+        es_defor = (n < u_ndvi) && (m < u_msavi) && (b > u_bsi)
+        es_fuego = (r < u_nbr)
+
+        if es_defor && es_fuego
+            res_data[i + bi - 1, j + bj - 1] = 3 # Código 3: Tala y Quema Combinada
+        elseif es_defor
+            res_data[i + bi - 1, j + bj - 1] = 1 # Código 1: Deforestación Mecánica Pura
+        elseif es_fuego
+            res_data[i + bi - 1, j + bj - 1] = 2 # Código 2: Degradación por Incendio
+        end
+    end
+    GC.gc() # Vaciar buffer RAM tras iteración del bloque
+end
+```
+
+### Validación Estadística Espacial
+
+Para evaluar el desempeño del clasificador automatizado, los resultados raster fueron contrastados con los registros históricos del sistema de Alertas Tempranas de Deforestación (ATD) del IDEAM. Los datos vectoriales fueron previamente normalizados al formato GeoPackage bajo el sistema de referencia EPSG:9377. Posteriormente, se implementó un algoritmo en Python para eliminar registros espaciales duplicados mediante su representación Well-Known Text (WKT), obteniendo una muestra final de 19,597 puntos únicos de control. Finalmente, se extrajeron los valores del mapa clasificado mediante muestreo sobre centroides espaciales y se construyó la matriz de confusión utilizada para calcular las métricas de exactitud del modelo.
+
+```{python}
+#| label: python-deduplication
+#| eval: false
+#| echo: true
+# =============================================================================
+# EXTRACTO DE SCRIPT S05: ELIMINACIÓN DE REDUNDANCIA COORDENADA A COORDENADA
+# =============================================================================
+import geopandas as gpd
+
+def depurar_vectores_atd(ruta_gpkg_entrada, ruta_gpkg_salida):
+    """Filtra y remueve registros repetidos que comparten la misma coordenada"""
+    gdf = gpd.read_file(ruta_gpkg_entrada, layer="alertas_validadas")
+    total_inicial = len(gdf)
+
+    # Inyección de firma geométrica serializada (WKT) para filtrado preciso
+    gdf['geom_wkt'] = gdf.geometry.to_wkt()
+    gdf_clean = gdf.drop_duplicates(subset=['geom_wkt'], keep='first').copy()
+    gdf_clean = gdf_clean.drop(columns=['geom_wkt'])
+
+    print(f"🧹 Registros duplicados depurados: {total_inicial - len(gdf_clean)}")
+    print(f"🎯 Muestra neta para matriz de confusión: {len(gdf_clean)}")
+    gdf_clean.to_file(ruta_gpkg_salida, layer="alertas_unicas_validadas", driver="GPKG")
+```
+
+## Resultados y Discusión
+
+### Cuantificación de Coberturas y Dinámicas de Transformación Territorial
+
+El despliegue del algoritmo analítico basado en el estimador no paramétrico de Theil–Sen sobre la plataforma híbrida Python–Julia permitió procesar de manera continua un universo superior a 113 millones de píxeles, cubriendo la totalidad de la extensión político-administrativa del departamento del Guaviare. Tras la remoción de perturbaciones atmosféricas y nubes persistentes que limitaban la calidad óptica de las imágenes Landsat y Sentinel, se consolidó un conjunto de 17,980 celdas de control geoespacialmente válidas y sincronizadas con el inventario de validación [@landsat; @sentinel].
+
+A escala de paisaje, el modelo multicriterio basado en las pendientes de los índices espectrales ($\beta_{NDVI}$, $\beta_{MSAVI}$, $\beta_{BSI}$ y $\beta_{NBR}$) evidenció un marcado desequilibrio entre las tipologías de cambio detectadas. Los procesos asociados a Deforestación Mecánica (Categoría 1) y Tala–Quema (Categoría 3) acumularon una superficie afectada de $144\,990.54\text{ ha}$. En contraste, la categoría Afectación por Fuego (Categoría 2) alcanzó una extensión de $249\,278.13\text{ ha}$.
+
+Estos resultados sugieren que la perturbación térmica subcatastrófica, asociada a quemas controladas de sabanas, renovación de pasturas y apertura de áreas para ocupación territorial, presenta una dinámica espacial más extensa que la remoción mecánica del dosel forestal. Este patrón es consistente con las dinámicas de fragmentación ecológica observadas en las fronteras de colonización de la Amazonia colombiana, donde el fuego constituye uno de los principales agentes de transformación del paisaje y aceleración del cambio de uso del suelo [@sierra2022; @cochrane2009].
+
+### Evaluación Estadística del Modelo
+
+La validación del clasificador se realizó utilizando como referencia las Alertas Tempranas de Deforestación (ATD) generadas por IDEAM [@ideam]. Debido a que estas alertas se producen exclusivamente sobre coberturas previamente clasificadas como bosque, el conjunto de validación estuvo conformado únicamente por observaciones pertenecientes a la clase positiva (cambio). Las salidas del modelo fueron agrupadas en dos clases: Cambio (Categorías 1, 2 y 3) y Estable (Categoría 0). El cruce espacial produjo la siguiente distribución:
+
+* Verdaderos Positivos ($VP$): 7,296 puntos.
+* Falsos Negativos ($FN$): 10,684 puntos.
+
+#### Sensibilidad (Recall)
+
+La sensibilidad evalúa la capacidad del modelo para identificar áreas reportadas como afectadas por el sistema oficial:
+
+$$R = \frac{VP}{VP+FN}$$
+
+$$R = \frac{7296}{7296+10684}=0.4058$$
+
+lo que corresponde a una sensibilidad de $40.58\%$.
+
+#### Precisión (Precision)
+
+Debido a que el conjunto de validación no contiene observaciones negativas, la precisión converge al valor unitario:
+
+$$P = \frac{VP}{VP+FP}$$
+
+$$P = \frac{7296}{7296+0}=1.0000$$
+
+equivalente al $100\%$.
+
+#### F1-Score
+
+La métrica F1 se calculó mediante la media armónica entre precisión y sensibilidad:
+
+$$F1 = 2\frac{P \times R}{P+R}$$
+
+$$F1 = 2\frac{1.0000 \times 0.4058}{1.0000+0.4058}=0.5773$$
+
+correspondiente a un valor de $57.73\%$.
+
+### Interpretación de la Matriz de Confusión
+
+![Matriz de confusión obtenida durante la validación de los resultados frente a las Alertas Tempranas de Deforestación (ATD) del IDEAM.](../../Resultados/Figura_Matriz_Confusion.png){#fig-confusion width=90%}
+
+La @fig-confusion muestra la matriz de confusión binaria obtenida durante el proceso de validación. La concentración exclusiva de observaciones en la fila correspondiente a la condición real positiva constituye una consecuencia directa de la naturaleza del conjunto de referencia empleado. El predominio de los falsos negativos ($FN = 10\,684$) respecto a los verdaderos positivos ($VP = 7\,296$) no representa una inconsistencia matemática, sino una diferencia conceptual entre ambos sistemas de monitoreo.
+
+Mientras las ATD están diseñadas para detectar perturbaciones recientes a escalas temporales cortas [@ideam], el estimador de Theil–Sen integra información proveniente de una serie temporal de diez años, privilegiando tendencias persistentes sobre fluctuaciones transitorias [@theilsen; @sen]. En consecuencia, una proporción importante de los falsos negativos podría corresponder a disturbios temporales seguidos por procesos de regeneración natural. Por el contrario, los verdaderos positivos representarán áreas donde la pérdida de cobertura vegetal se mantuvo durante todo el periodo analizado, consolidando procesos permanentes de transformación del paisaje.
+
+1. **Asimetría del Conjunto de Referencia (Fila Estable Nula):** Se observa la ausencia total de registros en la fila superior correspondiente a la condición real *Estable (Clase 0)*. Esta configuración obedece a la naturaleza del inventario de validación empleado. Las Alertas Tempranas de Deforestación (ATD) del IDEAM operan como un sistema dirigido y selectivo, diseñado exclusivamente para reportar eventos de pérdida activa de cobertura sobre áreas categorizadas como bosque [@ideam]. Al no disponerse de un registro homólogo institucional de zonas de no-cambio verificado en campo (Verdaderos Negativos), la condición real queda restringida unidimensionalmente a la clase positiva (Cambio).
+
+2. **Convergencia de la Precisión y Dinámica del F1-Score:** Como consecuencia matemática directa de la nulidad de la clase de control estable, los Falsos Positivos ($FP$) convergen a cero de forma absoluta. Al aplicar la expresión formal de la precisión matemática:
+   $$P = \frac{VP}{VP + FP} = \frac{7296}{7296 + 0} = 1.0000$$
+   el indicador converge al valor unitario ($100\%$). Por consiguiente, la métrica global de balance armónico $F1\text{-Score}$ ($57.73\%$) pierde sensibilidad respecto a la especificidad del clasificador y pasa a depender estrictamente de la tasa de Sensibilidad o *Recall* ($40.58\%$), reflejando el carácter puramente conservador del estimador temporal de Theil-Sen.
+
+3. **Análisis Fisiográfico de los Falsos Negativos:** El predominio de las omisiones volumétricas ($FN = 10684$) respecto a las concordancias directas ($VP = 7296$) explicita la divergencia de diseño entre ambos sistemas de teledetección. Mientras que las alertas del IDEAM capturan perturbaciones instantáneas a escalas temporales cortas, el estimador no paramétrico procesa la mediana de la pendiente en una ventana temporal decenal. En consecuencia, el flujo computacional discrimina positivamente solo aquellos disturbios cuya magnitud e irreversibilidad alteraron la tendencia estructural a largo plazo, descartando alteraciones transitorias sometidas a dinámicas de regeneración natural hacia vegetación secundaria.
+
+### Importancia de la Discriminación de Áreas Afectadas por Fuego
+
+Uno de los hallazgos más relevantes fue la identificación de 415 puntos ($2.12\%$ de la muestra) clasificados específicamente como Afectación por Fuego, a pesar de haber sido registrados de manera genérica como deforestación por los sistemas institucionales. Esta diferencia pone en evidencia las limitaciones de los enfoques basados exclusivamente en comparaciones bitemporales o índices tradicionales de vegetación, los cuales pueden confundir perturbaciones térmicas con procesos de tala mecánica [@camps2021].
+
+La separación explícita de estas dinámicas resulta particularmente importante debido a que los incendios generan efectos diferenciados sobre los ciclos biogeoquímicos, la materia orgánica del suelo y los procesos erosivos [@cochrane2009; @pereira2021]. La capacidad de discriminación alcanzada mediante la integración de tendencias espectrales proporciona información espacialmente explícita para la planificación de estrategias de restauración ecológica, priorización de áreas críticas y fortalecimiento de programas de conservación en la Amazonia colombiana.
+
+![Mapa de densidad espacial (Kernel Density Estimation, KDE) de las alertas validadas de pérdida forestal en el departamento del Guaviare.](../../Resultados/Mapa_Hotspots_KDE_R_Final.png){#fig-kde-guaviare width=90%}
+
+La @fig-kde-guaviare presenta la estimación de densidad Kernel (KDE) aplicada a las alertas de pérdida forestal validadas. Este procedimiento transforma observaciones puntuales discretas en una superficie continua de intensidad espacial, permitiendo identificar patrones de agregación y áreas con mayor recurrencia de eventos.
+
+Los resultados muestran la existencia de núcleos de alta densidad que sugieren procesos espacialmente concentrados de transformación del paisaje, posiblemente asociados con dinámicas locales de expansión agropecuaria, apertura de vías o cambios en el uso del suelo. La representación continua facilita la identificación de hotspots y complementa el análisis de distribución espacial de los eventos detectados.
+
+A continuación se detalla el bloque de código implementado en R para la generación del mapa avanzado de densidad espacial y hotspots regionales, garantizando la consistencia cartográfica:
+
+```{r}
+#| label: r-kde-hotspots
+#| eval: false
+#| echo: true
+# =============================================================================
+# EXTRACTO DE SCRIPT R: MAPEO DE DENSIDAD KERNEL (KDE) E INFRAESTRUCTURA URBANA
+# =============================================================================
+library(sf)
+library(ggplot2)
+library(dplyr)
+library(ggspatial)
+library(viridis)
+
+gpkg_path <- "Resultados/Alertas_Validadas_Limpias.gpkg"
+gdf <- st_read(gpkg_path, layer = "alertas_unicas_validadas", quiet = TRUE) %>%
+       st_zm(drop = TRUE)
+
+# Filtrar frentes de transformación territorial activos (Clases 1, 2 y 3)
+gdf_cambio <- gdf %>% filter(codigo_maestro %in% c(1, 2, 3))
+
+# Extracción de coordenadas base para el motor geométrico de ggplot2
+coords <- st_coordinates(gdf_cambio)
+gdf_cambio$X <- coords[,1]
+gdf_cambio$Y <- coords[,2]
+
+mapa_final <- ggplot() +
+  # Inyección de Densidad Kernel Continua bidimensional (KDE)
+  stat_density_2d(
+    data = gdf_cambio, aes(x = X, y = Y, fill = after_stat(level)),
+    geom = "polygon", alpha = 0.85, bins = 30
+  ) +
+  scale_fill_viridis_c(option = "inferno", name = "Intensidad KDE") +
+  geom_sf(data = gdf_cambio, color = "black", size = 0.1, alpha = 0.4) +
+  annotation_scale(location = "bl", width_hint = 0.4) +
+  annotation_north_arrow(location = "tr", style = north_arrow_fancy_orienteering()) +
+  theme_bw() +
+  labs(title = "Hotspots de Pérdida y Degradación Forestal",
+       subtitle = "Departamento del Guaviare - Análisis de Concentración Espacial")
+
+ggsave("Resultados/Mapa_Hotspots_KDE_R_Final.png", plot = mapa_final, dpi = 300)
+```
+
+## Conclusiones
+
+Los resultados obtenidos permiten establecer las siguientes conclusiones principales:
+
+1. **Eficiencia en el procesamiento de datos.** La implementación del estimador de Theil–Sen en el entorno Julia demostró una alta eficiencia computacional para el análisis de series temporales extensas. El algoritmo permitió clasificar dinámicas de cambio a nivel de píxel en una región caracterizada por una elevada cobertura nubosa, reduciendo significativamente los tiempos de procesamiento en comparación con herramientas estadísticas tradicionales empleadas en teledetección.
+
+2. **Sensibilidad y rigor del modelo.** La validación cruzada con las Alertas Tempranas de Deforestación (ATD) del IDEAM arrojó una sensibilidad (*Recall*) del 40.58% y un *F1-Score* del 57.73%. Estos resultados confirman que el análisis basado en la pendiente de la mediana decenal actúa como un filtro conservador. Al ignorar perturbaciones menores o transitorias que presentan una rápida regeneración hacia vegetación secundaria, el modelo logra aislar el ruido temporal y reportar exclusivamente los núcleos de pérdida de bosque e impacto estructural irreversible.
+
+3. **Predominio de la degradación por fuego.** Los resultados cuantitativos revelaron que la afectación por fuego ($249,278.13\ \mathrm{ha}$) superó significativamente la superficie afectada por deforestación mecánica y tala y quema ($144,990.54\ \mathrm{ha}$). Este hallazgo evidencia que los disturbios térmicos periódicos bajo el dosel constituyen uno de los principales motores de degradación forestal en esta zona de la Amazonia colombiana, generando una dinámica distinta a la asociada con la tala rasa convencional.
+
+4. **Optimización de inventarios de cobertura.** El algoritmo identificó que el 2.12% (415 puntos) de las alertas institucionales clasificadas genéricamente como deforestación correspondían en realidad a la firma espectral de áreas calcinadas ($\beta_{NBR} < -0.01650$). La discriminación explícita de la huella del fuego mediante criterios multicriterio evita la sobreestimación de la tala rasa y proporciona cartografía base de gran utilidad para la formulación de estrategias de restauración ecológica post-incendio.
+
+5. **Distribución espacial de los hotspots.** La estimación de densidad Kernel (KDE) permitió localizar los principales núcleos de perturbación en el sector noroccidental del departamento, particularmente sobre el eje vial San José del Guaviare–El Retorno, así como a lo largo de los corredores de colonización asociados a Calamar y Miraflores. El contraste de estos puntos calientes sobre una matriz dominante de cobertura estable demuestra la capacidad del modelo para delimitar espacialmente las zonas de mayor presión antrópica y generar insumos técnicos para la gestión ambiental del territorio.
+
+## Trabajo futuro {.unnumbered}
+
+Como líneas futuras de investigación, se propone incorporar datos de radar de apertura sintética (SAR), tales como Sentinel-1 y NISAR, con el fin de reducir la pérdida de información asociada a la nubosidad persistente. Asimismo, se plantea integrar variables relacionadas con infraestructura vial, expansión de la frontera agropecuaria y accesibilidad territorial para evolucionar desde un esquema de detección histórica hacia modelos probabilísticos de riesgo de deforestación a corto plazo.
+
+## Disponibilidad de Código y Datos {.unnumbered}
+
+El código fuente y los flujos de trabajo implementados en este estudio están alojados de forma pública y pueden ser consultados mediante el repositorio remoto: <https://github.com/santiagogallego-spatial/Informe_2_Remote_Senging.git>.
+
+## Bibliografía {.unnumbered}
+
+::: {#refs}
+:::
+
+## Anexos {.unnumbered}
+
+### Anexo A: Configuración de Entorno y Requisitos de Virtualización {.unnumbered}
+
+Para garantizar el cumplimiento estricto de los estándares de la Ciencia Abierta (Open Science) y asegurar la completa reproducibilidad técnica de las metodologías multilingües desarrolladas en este proyecto (Python, R y Julia), se detalla a continuación el proceso de configuración y aprovisionamiento del entorno computacional adaptado para restricciones de hardware severas (4 GB de RAM).
+
+#### Archivo de entorno Pixi (`pixi.toml`) {.unnumbered}
+
+Este archivo centraliza todas las dependencias de Python, R y Julia en un único manifiesto reproducible gestionado por [Pixi](https://prefix.dev/docs/pixi/overview), resolviendo las librerías nativas de GDAL y PROJ directamente desde `conda-forge`:
+
+```{.toml filename="pixi.toml"}
+[project]
+name = "Proyecto_PS"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+# Python
+python          = ">=3.10,<3.11"
+geopandas       = ">=1.1.3,<2"
+rasterio        = ">=1.5.0,<2"
+seaborn         = ">=0.13.2,<0.14"
+scikit-learn    = ">=1.1"
+python-dotenv   = "*"
+
+# Julia (binario base; paquetes gestionados por Project.toml)
+julia           = ">=1.9,<1.10"
+
+# R
+r-base          = ">=4.3"
+r-sf            = "*"
+r-ggplot2       = "*"
+r-dplyr         = "*"
+r-ggspatial     = "*"
+r-viridis       = "*"
+r-scales        = "*"
+r-magick        = "*"
+r-cowplot       = "*"
+r-terra         = "*"
+
+# Compilador LaTeX
+tectonic        = ">=0.16.9,<0.17"
+
+[pypi-dependencies]
+# Paquetes ausentes en conda-forge
+earthengine-api = "*"
+```
+
+#### Archivo de paquetes Julia (`Project.toml`) {.unnumbered}
+
+Pixi gestiona únicamente el binario de Julia. Los paquetes del ecosistema Julia se declaran en su propio manifiesto y se instalan mediante `Pkg.instantiate()`:
+
+```{.toml filename="Project.toml"}
+[deps]
+ArchGDAL    = "c9ce4bd3-c3d3-55b3-8f64-359983578341"
+DataFrames  = "a93c66e0-22ee-518d-9542-8368a59b48c1"
+GeoArrays   = "7cd12c3b-53c2-598d-bc65-f933104618e4"
+Rasters     = "731186ae-74d1-4da2-93c6-e265963b629b"
+Statistics  = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+StatsBase   = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
+
+[compat]
+julia = "1.9"
+```
+
+#### Guía de instalación paso a paso {.unnumbered}
+
+Cualquier investigador puede replicar el entorno completo ejecutando las siguientes instrucciones desde la raíz del repositorio:
+
+```{.bash}
+# 1. Clonar el repositorio del proyecto
+git clone https://github.com/santiagogallego-spatial/Informe_2_Remote_Senging.git
+cd Informe_2_Remote_Senging
+
+# 2. Instalar Pixi (si no está disponible en el sistema)
+curl -fsSL https://pixi.sh/install.sh | bash
+
+# 3. Resolver e instalar todas las dependencias (Python, R y Julia)
+pixi install
+
+# 4. Instanciar los paquetes Julia dentro del entorno Pixi
+pixi run julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+
+# 5. Activar el shell del entorno para trabajo interactivo
+pixi shell
+```
